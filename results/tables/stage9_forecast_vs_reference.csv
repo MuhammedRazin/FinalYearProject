@@ -1,0 +1,121 @@
+reference,independent_of_model_inputs,soil_moisture_lag_months,split,method,n,class_accuracy,kappa,anomaly_spearman
+smap_rootzone,yes,0,val 2024,actual NDMI (ceiling),14792,0.528,0.301,0.23
+smap_rootzone,yes,0,test 2025,actual NDMI (ceiling),13654,0.447,0.18,0.203
+smap_rootzone,yes,0,both,actual NDMI (ceiling),28446,0.489,0.244,0.214
+smap_rootzone,yes,0,val 2024,RandomForest,14792,0.535,0.313,0.19
+smap_rootzone,yes,0,test 2025,RandomForest,13654,0.551,0.336,0.27
+smap_rootzone,yes,0,both,RandomForest,28446,0.543,0.325,0.22
+smap_rootzone,yes,0,val 2024,blend_RF_clim,14792,0.555,0.339,0.19
+smap_rootzone,yes,0,test 2025,blend_RF_clim,13654,0.551,0.325,0.27
+smap_rootzone,yes,0,both,blend_RF_clim,28446,0.553,0.334,0.22
+smap_rootzone,yes,0,val 2024,climatology,14792,0.553,0.333,
+smap_rootzone,yes,0,test 2025,climatology,13654,0.508,0.261,
+smap_rootzone,yes,0,both,climatology,28446,0.531,0.299,
+smap_rootzone,yes,0,val 2024,persistence,14792,0.479,0.233,0.223
+smap_rootzone,yes,0,test 2025,persistence,13654,0.426,0.157,0.063
+smap_rootzone,yes,0,both,persistence,28446,0.453,0.197,0.15
+smap_rootzone,yes,1,val 2024,actual NDMI (ceiling),14792,0.565,0.346,0.145
+smap_rootzone,yes,1,test 2025,actual NDMI (ceiling),13654,0.475,0.215,0.218
+smap_rootzone,yes,1,both,actual NDMI (ceiling),28446,0.522,0.284,0.173
+smap_rootzone,yes,1,val 2024,RandomForest,14792,0.581,0.371,0.231
+smap_rootzone,yes,1,test 2025,RandomForest,13654,0.471,0.208,0.279
+smap_rootzone,yes,1,both,RandomForest,28446,0.528,0.293,0.247
+smap_rootzone,yes,1,val 2024,blend_RF_clim,14792,0.588,0.382,0.231
+smap_rootzone,yes,1,test 2025,blend_RF_clim,13654,0.51,0.263,0.279
+smap_rootzone,yes,1,both,blend_RF_clim,28446,0.551,0.326,0.247
+smap_rootzone,yes,1,val 2024,climatology,14792,0.559,0.338,
+smap_rootzone,yes,1,test 2025,climatology,13654,0.553,0.328,
+smap_rootzone,yes,1,both,climatology,28446,0.556,0.334,
+smap_rootzone,yes,1,val 2024,persistence,14792,0.568,0.35,0.292
+smap_rootzone,yes,1,test 2025,persistence,13654,0.478,0.222,0.022
+smap_rootzone,yes,1,both,persistence,28446,0.525,0.289,0.176
+smap_surface,yes,0,val 2024,actual NDMI (ceiling),14792,0.5,0.259,0.204
+smap_surface,yes,0,test 2025,actual NDMI (ceiling),13654,0.449,0.182,0.182
+smap_surface,yes,0,both,actual NDMI (ceiling),28446,0.475,0.222,0.195
+smap_surface,yes,0,val 2024,RandomForest,14792,0.521,0.288,0.137
+smap_surface,yes,0,test 2025,RandomForest,13654,0.552,0.338,0.27
+smap_surface,yes,0,both,RandomForest,28446,0.536,0.312,0.192
+smap_surface,yes,0,val 2024,blend_RF_clim,14792,0.535,0.304,0.137
+smap_surface,yes,0,test 2025,blend_RF_clim,13654,0.552,0.328,0.27
+smap_surface,yes,0,both,blend_RF_clim,28446,0.543,0.316,0.192
+smap_surface,yes,0,val 2024,climatology,14792,0.54,0.31,
+smap_surface,yes,0,test 2025,climatology,13654,0.51,0.264,
+smap_surface,yes,0,both,climatology,28446,0.525,0.288,
+smap_surface,yes,0,val 2024,persistence,14792,0.45,0.187,0.092
+smap_surface,yes,0,test 2025,persistence,13654,0.428,0.16,0.04
+smap_surface,yes,0,both,persistence,28446,0.44,0.174,0.07
+smap_surface,yes,1,val 2024,actual NDMI (ceiling),14792,0.575,0.361,0.185
+smap_surface,yes,1,test 2025,actual NDMI (ceiling),13654,0.477,0.218,0.174
+smap_surface,yes,1,both,actual NDMI (ceiling),28446,0.528,0.293,0.176
+smap_surface,yes,1,val 2024,RandomForest,14792,0.588,0.38,0.248
+smap_surface,yes,1,test 2025,RandomForest,13654,0.471,0.21,0.252
+smap_surface,yes,1,both,RandomForest,28446,0.532,0.298,0.249
+smap_surface,yes,1,val 2024,blend_RF_clim,14792,0.61,0.412,0.248
+smap_surface,yes,1,test 2025,blend_RF_clim,13654,0.512,0.267,0.252
+smap_surface,yes,1,both,blend_RF_clim,28446,0.563,0.342,0.249
+smap_surface,yes,1,val 2024,climatology,14792,0.581,0.37,
+smap_surface,yes,1,test 2025,climatology,13654,0.556,0.333,
+smap_surface,yes,1,both,climatology,28446,0.569,0.353,
+smap_surface,yes,1,val 2024,persistence,14792,0.551,0.324,0.257
+smap_surface,yes,1,test 2025,persistence,13654,0.479,0.224,-0.04
+smap_surface,yes,1,both,persistence,28446,0.517,0.276,0.135
+era5_sm3,partly,0,val 2024,actual NDMI (ceiling),14792,0.49,0.249,0.229
+era5_sm3,partly,0,test 2025,actual NDMI (ceiling),13654,0.407,0.129,0.046
+era5_sm3,partly,0,both,actual NDMI (ceiling),28446,0.45,0.191,0.139
+era5_sm3,partly,0,val 2024,RandomForest,14792,0.518,0.289,0.186
+era5_sm3,partly,0,test 2025,RandomForest,13654,0.495,0.264,0.073
+era5_sm3,partly,0,both,RandomForest,28446,0.507,0.277,0.124
+era5_sm3,partly,0,val 2024,blend_RF_clim,14792,0.517,0.28,0.186
+era5_sm3,partly,0,test 2025,blend_RF_clim,13654,0.496,0.248,0.073
+era5_sm3,partly,0,both,blend_RF_clim,28446,0.507,0.265,0.124
+era5_sm3,partly,0,val 2024,climatology,14792,0.522,0.284,
+era5_sm3,partly,0,test 2025,climatology,13654,0.459,0.189,
+era5_sm3,partly,0,both,climatology,28446,0.491,0.239,
+era5_sm3,partly,0,val 2024,persistence,14792,0.41,0.137,0.09
+era5_sm3,partly,0,test 2025,persistence,13654,0.375,0.096,0.215
+era5_sm3,partly,0,both,persistence,28446,0.393,0.117,0.148
+era5_sm3,partly,1,val 2024,actual NDMI (ceiling),14792,0.557,0.342,0.083
+era5_sm3,partly,1,test 2025,actual NDMI (ceiling),13654,0.447,0.184,0.008
+era5_sm3,partly,1,both,actual NDMI (ceiling),28446,0.504,0.267,0.052
+era5_sm3,partly,1,val 2024,RandomForest,14792,0.565,0.352,0.113
+era5_sm3,partly,1,test 2025,RandomForest,13654,0.418,0.143,0.112
+era5_sm3,partly,1,both,RandomForest,28446,0.494,0.252,0.116
+era5_sm3,partly,1,val 2024,blend_RF_clim,14792,0.59,0.385,0.113
+era5_sm3,partly,1,test 2025,blend_RF_clim,13654,0.48,0.218,0.112
+era5_sm3,partly,1,both,blend_RF_clim,28446,0.537,0.307,0.116
+era5_sm3,partly,1,val 2024,climatology,14792,0.564,0.347,
+era5_sm3,partly,1,test 2025,climatology,13654,0.535,0.301,
+era5_sm3,partly,1,both,climatology,28446,0.55,0.326,
+era5_sm3,partly,1,val 2024,persistence,14792,0.536,0.312,0.252
+era5_sm3,partly,1,test 2025,persistence,13654,0.401,0.127,0.078
+era5_sm3,partly,1,both,persistence,28446,0.471,0.224,0.178
+era5_sm1,partly,0,val 2024,actual NDMI (ceiling),14792,0.439,0.189,0.202
+era5_sm1,partly,0,test 2025,actual NDMI (ceiling),13654,0.378,0.096,0.132
+era5_sm1,partly,0,both,actual NDMI (ceiling),28446,0.41,0.143,0.177
+era5_sm1,partly,0,val 2024,RandomForest,14792,0.478,0.245,0.035
+era5_sm1,partly,0,test 2025,RandomForest,13654,0.409,0.156,0.118
+era5_sm1,partly,0,both,RandomForest,28446,0.445,0.2,0.105
+era5_sm1,partly,0,val 2024,blend_RF_clim,14792,0.475,0.228,0.035
+era5_sm1,partly,0,test 2025,blend_RF_clim,13654,0.399,0.119,0.118
+era5_sm1,partly,0,both,blend_RF_clim,28446,0.438,0.174,0.105
+era5_sm1,partly,0,val 2024,climatology,14792,0.481,0.232,
+era5_sm1,partly,0,test 2025,climatology,13654,0.362,0.051,
+era5_sm1,partly,0,both,climatology,28446,0.424,0.145,
+era5_sm1,partly,0,val 2024,persistence,14792,0.341,0.059,-0.081
+era5_sm1,partly,0,test 2025,persistence,13654,0.295,-0.003,0.175
+era5_sm1,partly,0,both,persistence,28446,0.319,0.028,0.054
+era5_sm1,partly,1,val 2024,actual NDMI (ceiling),14792,0.512,0.288,0.201
+era5_sm1,partly,1,test 2025,actual NDMI (ceiling),13654,0.423,0.151,0.079
+era5_sm1,partly,1,both,actual NDMI (ceiling),28446,0.469,0.225,0.152
+era5_sm1,partly,1,val 2024,RandomForest,14792,0.514,0.296,0.168
+era5_sm1,partly,1,test 2025,RandomForest,13654,0.468,0.221,0.206
+era5_sm1,partly,1,both,RandomForest,28446,0.492,0.263,0.221
+era5_sm1,partly,1,val 2024,blend_RF_clim,14792,0.547,0.337,0.168
+era5_sm1,partly,1,test 2025,blend_RF_clim,13654,0.517,0.275,0.206
+era5_sm1,partly,1,both,blend_RF_clim,28446,0.533,0.31,0.221
+era5_sm1,partly,1,val 2024,climatology,14792,0.539,0.32,
+era5_sm1,partly,1,test 2025,climatology,13654,0.514,0.27,
+era5_sm1,partly,1,both,climatology,28446,0.527,0.297,
+era5_sm1,partly,1,val 2024,persistence,14792,0.465,0.232,0.268
+era5_sm1,partly,1,test 2025,persistence,13654,0.379,0.102,0.005
+era5_sm1,partly,1,both,persistence,28446,0.424,0.172,0.154
