@@ -136,7 +136,7 @@ def main():
     p1 = pd.DataFrame(rows)
     p1.round(3).to_csv(tab / "stage9_proxy_vs_reference.csv", index=False)
     print("\nPART 1: NDMI PROXY LABEL vs INDEPENDENT REFERENCE (observed point-months 2019-2025)")
-    print("  class_accuracy and kappa: NDMI class vs soil-moisture class (chance level accuracy is about 0.33-0.40)")
+    print("  class_accuracy and kappa: NDMI class vs soil-moisture class (chance level accuracy is 0.33)")
     print("  anomaly_spearman: NDMI anomaly vs soil-moisture anomaly percentile, seasonality removed")
     print(p1.round(3).to_string(index=False))
 
@@ -170,7 +170,7 @@ def main():
     rf = joblib.load(ROOT / "models" / "rf_reg.pkl")
     d["pred_RF"] = rf.predict(d[feats].values.astype(float))
     d["pred_blend"] = 0.5 * d.pred_RF + 0.5 * d.base_clim
-    methods = {"actual NDMI (ceiling)": "target_NDMI", "RandomForest": "pred_RF", "blend_RF_clim": "pred_blend",
+    methods = {"actual NDMI (observed)": "target_NDMI", "RandomForest": "pred_RF", "blend_RF_clim": "pred_blend",
                "climatology": "base_clim", "persistence": "base_persistence"}
     prow = pd.Series(np.arange(len(pids)), index=pids)
     r = prow.loc[d.point_id].values
