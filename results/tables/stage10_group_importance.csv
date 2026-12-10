@@ -1,0 +1,7 @@
+group,n_features,rmse_increase,std
+optical indices,13,0.11486,0.00176
+rain,6,0.05257,0.00073
+season,2,0.00361,0.00031
+radar,8,0.00262,0.00018
+soil moisture (ERA5-Land),4,0.00176,0.0001
+quality flags,5,-3e-05,4e-05

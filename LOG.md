@@ -89,7 +89,7 @@ Format: date | who | what was done | settings / file names | notes
 - Optional diagnostic: which training year flips the 2025 result (leave-one-year-out), plus a check with several random seeds. Diagnostic only. Do not use it to choose training years by their effect on 2025.
 - Look at April-May 2025 directly (actual vs predicted NDMI, timing of the rain within May) to understand the over-prediction. Optional.
 - ~~Reference export and cross-check~~ Done 2026-11-04 (Stage 9 section). SMAP L4 is model-only during the 2019 and 2022 instrument outages; optional: repeat part 1 excluding those months.
-- SHAP on the Random Forest (script still to be written), then report figures.
+- ~~SHAP on the Random Forest (script still to be written), then report figures.~~ Script written as `src/10_importance.py` and run 2026-12-10 (Stage 10). Permutation and grouped importance done; **SHAP itself still not run**, because `shap` is not installed under the interpreter in use. Report figures: permutation and grouped done, SHAP summary outstanding.
 - Dashboard: forecast, climatology and a low-confidence flag where they disagree strongly; precomputed predictions, not live models.
 - Write the report sections (Methods, Data, Evaluation) from this log.
 - Optional: add a district-mean panel to the Stage 9 lag figure so the point-level and district-level correlations appear together.
@@ -304,7 +304,7 @@ The models are about 9 points of accuracy above persistence but only about 2-3 p
 | 9    | month_cos      | 0.019      |
 | 10   | NDWI_fill      | 0.015      |
 
-Current NDMI (about 31%) is the strongest single predictor. The four rainfall features together carry about 36%. Impurity importance splits credit among correlated features and is biased, so do not claim that rainfall "drives" stress from this table alone; confirm with the Stage 6 ablations, permutation importance and SHAP.
+Current NDMI (about 31%) is the strongest single predictor. The four rainfall features together carry about 36%. Impurity importance splits credit among correlated features and is biased, so do not claim that rainfall "drives" stress from this table alone; confirm with the Stage 6 ablations, permutation importance and SHAP. Stage 10 (below) has now checked this: grouped permutation puts optical at 65.5% and rain at 30.0%, and under retraining rain is worth about 4% of RMSE, so the "about 36% from rainfall" reading of this impurity table should not be quoted.
 
 ### Model chosen going forward
 
@@ -568,3 +568,50 @@ Random Forest minus climatology, class accuracy in points: +1.1 [-3.0, +6.5] (re
 - `stage9_anomaly_series.png`: district-mean standardised anomalies of NDMI, SMAP root zone and ERA5-Land layer 3, 2019-2025. NDMI follows both references on the large swings. Monthly anomalies are autocorrelated and all three series respond to rainfall, so 0.79 shows strong agreement but not an exact value, and not independent proof that NDMI measures soil water directly.
 - Suggested caption: "District-mean monthly anomalies (seasonal cycle removed, standardised). NDMI correlates 0.79 with SMAP root-zone and 0.69 with ERA5-Land layer 3 soil moisture in the same month. Months with fewer than 20% valid optical points are omitted."
 - In `09_cross_check.py` the method label "actual NDMI (ceiling)" was renamed "actual NDMI (observed)", because observed NDMI is not an upper bound for agreement with the reference.
+
+## 2026-12-10 - Stage 10: what the Random Forest relies on
+
+`src/10_importance.py`; `results/tables/stage10_importance.csv`, `stage10_group_importance.csv`, `stage10_report.txt`; `results/figures/stage10_permutation_importance.png`, `stage10_group_importance.png`. Stage 5 Random Forest (`models/rf_reg.pkl`, target months <= 2023, hold-out points excluded) scored on 5,000 random validation rows (2024, `split_time == "val"`, training-area points, `lags_complete` and `target_valid`). The 2025 test rows are not used and nothing is retrained. Permutation: 5 shuffles per feature, seed 42. Base RMSE 0.0848, against 0.0860 in Stage 6 on all 14,792 validation rows, so the sample stands in for the full validation set.
+
+### Top 10 by permutation (RMSE increase when the feature is shuffled)
+
+| #  | Feature        | Group           | Impurity | Permutation |
+| -- | -------------- | --------------- | -------- | ----------- |
+| 1  | NDMI_fill      | optical indices | 0.313    | 0.0839      |
+| 2  | rain_mm        | rain            | 0.080    | 0.0108      |
+| 3  | rain_sum2      | rain            | 0.079    | 0.0102      |
+| 4  | rain_sum3      | rain            | 0.123    | 0.0082      |
+| 5  | rain_mm_lag1   | rain            | 0.074    | 0.0032      |
+| 6  | NDVI_fill      | optical indices | 0.029    | 0.0031      |
+| 7  | NDMI_fill_lag1 | optical indices | 0.032    | 0.0029      |
+| 8  | month_cos      | season          | 0.019    | 0.0025      |
+| 9  | NDVI_fill_lag3 | optical indices | 0.014    | 0.0021      |
+| 10 | NDMI_diff1     | optical indices | 0.024    | 0.0017      |
+
+### Groups (all features of a group shuffled together)
+
+| Group                      | Features | RMSE increase | Share of total |
+| -------------------------- | -------- | ------------- | -------------- |
+| optical indices            | 13       | 0.1149        | 65.5%          |
+| rain                       | 6        | 0.0526        | 30.0%          |
+| season                     | 2        | 0.0036        | 2.1%           |
+| radar                      | 8        | 0.0026        | 1.5%           |
+| soil moisture (ERA5-Land)  | 4        | 0.0018        | 1.0%           |
+| quality flags              | 5        | -0.00003      | -0.02%         |
+
+### Reading of the results
+
+- The current month's NDMI carries almost the whole signal. Shuffling `NDMI_fill` alone raises RMSE to about 0.169, which is worse than climatology (0.0933), so the model's accuracy rests on knowing the present optical state. This is the same conclusion as the Stage 6 "without optical" ablation (-36.4%), reached without retraining.
+- Grouped permutation and the retrain ablations agree on the ordering, optical > rain > everything else, but the permutation numbers are systematically larger because the fitted model cannot adapt when a column is shuffled. The gap differs by group: about 2.8x for optical, about 14x for rain and about 18x for season, against 1.9x for radar. So rainfall is heavily substitutable, the model leans on it but the remaining features can rebuild most of what it contributes. Under retraining, removing rain costs about 4% of RMSE (0.0906 against 0.0869 in Stage 6), not the 30% that the grouped share suggests. Quote the ablation figure for "how much does rainfall add", and the grouped figure for "how much does the fitted model use rainfall".
+- Grouped importance exceeds the sum of the single-feature increases for both correlated groups (optical 0.115 against 0.100, rain 0.053 against 0.033). A single shuffled feature leaves its correlated partners intact and the forest compensates; shuffling the group together breaks the joint. This is the reason to read the group table and not add up the per-feature column.
+- Radar, soil moisture, season and quality flags together account for under 5% of the grouped total. This matches Stage 6 (each worth 0.0001-0.0014 RMSE) and the earlier statement that soil moisture, season and quality flags add nothing measurable.
+- The quality flags are actively unused: `n_s2` has impurity 0.008 but zero permutation, which is a split-count artefact and not a real dependence. The other four sit at zero. The flags did not earn a place in the feature table on this evidence.
+- Negative values are noise at this scale: `rain_mm_lag2` (-0.00016) and `n_s2` (-0.00002).
+- Caveats: one model, one seed, one validation year (2024), a 5,000-row sample and 5 shuffles. "Share of total" normalises the sum of the group increases; it is not a variance decomposition and the groups do not partition R2. As with Stage 5, importance describes what the model uses, not what causes stress.
+- **SHAP: attempted and abandoned.** `shap` 0.54.1 was installed (clean dependency dry-run, no change to numpy, scipy, scikit-learn or pandas) and the script re-run three times on 2026-12-10. Each time the run printed the base RMSE and the `Computing SHAP values for 300 rows` banner, then the process disappeared with no traceback and no further output. The CSVs and PNGs, whose writes come after the SHAP block, were never touched, so the results above are the first run's and remain valid. A Python exception would have printed a traceback in every one of those attempts, so the cause is a native-level crash, most likely shap 0.54.1 against the scikit-learn 1.9.1 forest object, with memory exhaustion on top of the 329 MB model as the other candidate. `SHAP_ROWS` was not lowered: the crash happens while building the explainer, before the row count matters. Not pursued further, because pinning package versions for one supplementary figure is not worth disturbing an environment that produced every result in this log, and `shap` and `scikit-learn` were both installed after the models were trained.
+- Do not re-run `src/10_importance.py` while `shap` is installed: it will reach this crash again. Either `python -m pip uninstall shap`, or set `NO_SHAP=1` so the script skips the block and prints the old "skipped" note. If the per-row view is ever wanted, pin `shap<=0.46` in a separate environment, or use `sklearn.inspection.PartialDependenceDisplay`, which answers the direction question (does more rain raise or lower the forecast) with no extra dependency. The report does not need SHAP: the Stage 6 ablation gives the skill contribution and the grouped permutation gives the model's reliance, which is the distinction the report actually has to make.
+
+### Figures
+
+- `stage10_permutation_importance.png`: top 15 features, RMSE increase with the shuffle spread as error bars. `NDMI_fill` is roughly 8x the second bar, so the axis is dominated by it.
+- `stage10_group_importance.png`: the six groups on one axis, which is the readable summary for the report.

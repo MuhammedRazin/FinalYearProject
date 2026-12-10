@@ -1,0 +1,33 @@
+Random Forest on 5,000 validation rows (2024, training-area points): RMSE 0.0848
+
+TOP 15 FEATURES (permutation: RMSE increase when the feature is shuffled)
+       feature                     group  impurity_importance  permutation_rmse_increase  permutation_std
+     NDMI_fill           optical indices               0.3130                     0.0839           0.0013
+       rain_mm                      rain               0.0801                     0.0108           0.0003
+     rain_sum2                      rain               0.0785                     0.0102           0.0004
+     rain_sum3                      rain               0.1233                     0.0082           0.0001
+  rain_mm_lag1                      rain               0.0735                     0.0032           0.0001
+     NDVI_fill           optical indices               0.0292                     0.0031           0.0001
+NDMI_fill_lag1           optical indices               0.0319                     0.0029           0.0002
+     month_cos                    season               0.0194                     0.0025           0.0002
+NDVI_fill_lag3           optical indices               0.0143                     0.0021           0.0001
+    NDMI_diff1           optical indices               0.0244                     0.0017           0.0002
+     NDWI_fill           optical indices               0.0152                     0.0014           0.0001
+NDVI_fill_lag1           optical indices               0.0104                     0.0013           0.0001
+NDMI_fill_lag2           optical indices               0.0129                     0.0010           0.0001
+NDWI_fill_lag1           optical indices               0.0093                     0.0009           0.0000
+    soil_moist soil moisture (ERA5-Land)               0.0089                     0.0008           0.0001
+
+GROUPS (all features of a group shuffled together)
+                    group  n_features  rmse_increase    std  share_of_total_%
+          optical indices          13         0.1149 0.0018           65.4924
+                     rain           6         0.0526 0.0007           29.9755
+                   season           2         0.0036 0.0003            2.0558
+                    radar           8         0.0026 0.0002            1.4924
+soil moisture (ERA5-Land)           4         0.0018 0.0001            1.0024
+            quality flags           5        -0.0000 0.0000           -0.0184
+
+SHAP: skipped (package `shap` not installed or disabled)
+
+[DONE] tables: results/tables/stage10_*.csv   figures: results/figures/stage10_*.png
+Read this as 'what the model uses', not 'what causes stress'. Compare the groups with the Stage 6 ablations.
