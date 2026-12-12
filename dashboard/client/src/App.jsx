@@ -56,6 +56,11 @@ export default function App() {
 
   useEffect(() => {
     if (!selectedMonth) return;
+    if (holdoutFilter === 'none') {
+      setPoints([]);
+      setLoadingPoints(false);
+      return;
+    }
     setLoadingPoints(true);
     fetchJson(`/api/points?month=${encodeURIComponent(selectedMonth)}&holdout=${holdoutFilter}`)
       .then((data) => {
@@ -192,6 +197,7 @@ export default function App() {
             <option value="all">All points (1,721)</option>
             <option value="seen">Seen training area (1,497)</option>
             <option value="unseen">Unseen hold-out blocks (224)</option>
+            <option value="none">None (map only)</option>
           </select>
         </label>
 
@@ -217,7 +223,7 @@ export default function App() {
           <KannurMap
             points={displayedPoints}
             layerMode={layerMode}
-            selectedPointId={selectedPoint?.point_id ?? null}
+            selectedPoint={selectedPoint}
             clickedCoords={clickedCoords}
             onSelectPoint={handleSelectPoint}
             onMapClick={handleCoordLookup}

@@ -12,11 +12,12 @@ const KANNUR_CENTER = [12.03, 75.45];
 export default function KannurMap({
   points,
   layerMode,
-  selectedPointId,
+  selectedPoint,
   clickedCoords,
   onSelectPoint,
   onMapClick,
 }) {
+  const selectedPointId = selectedPoint?.point_id ?? null;
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const pointsLayerRef = useRef(null);
@@ -95,14 +96,16 @@ export default function KannurMap({
     if (!hl) return;
     hl.clearLayers();
 
-    const selected = points.find((p) => p.point_id === selectedPointId);
+    const selected = selectedPoint || points.find((p) => p.point_id === selectedPointId);
     if (selected) {
       L.circleMarker([selected.lat, selected.lon], {
         radius: 10,
         color: '#1d4ed8',
         weight: 2.5,
         fillOpacity: 0,
-      }).addTo(hl);
+      })
+        .bindTooltip(`Selected point #${selected.point_id}`, { direction: 'top' })
+        .addTo(hl);
     }
 
     if (clickedCoords) {
@@ -119,7 +122,7 @@ export default function KannurMap({
         )
         .addTo(hl);
     }
-  }, [points, selectedPointId, clickedCoords]);
+  }, [points, selectedPoint, selectedPointId, clickedCoords]);
 
   return (
     <div className="map-wrapper">
