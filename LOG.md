@@ -24,10 +24,15 @@ Format: date | who | what was done | settings / file names | notes
 | 2026-11-04 | [name] | Reference export version 2 (scale 20), checked                        | `gee/03_export_reference.js` (scale 20); `src/check_reference_2.py`                                                                                                                                                                                                                                                                                                                           | ERA5-Land missing for the same 19 points as the satellite export; era5_sm1 matches the earlier export exactly (correlation 1.000, 100% of rows). About 25 distinct ERA5-Land and 29 SMAP pixels. ERA5-Land vs SMAP anomaly correlation: 0.59 (surface), 0.71 (root zone); per-point medians 0.55 and 0.64. Version 1 files moved to `data/raw/old_scale10000/`                                                                                                                                                                                   |
 | 2026-11-04 | [name] | Stage 9: cross-check against SMAP and ERA5-Land                       | `src/09_cross_check.py`; `results/tables/stage9_*.csv`, `results/figures/stage9_*.png`; report in `results/tables/stage9_report.txt`                                                                                                                                                                                                                                                          | NDMI proxy classes vs SMAP root-zone classes: accuracy 0.537, kappa 0.31 (chance 0.33); anomaly Spearman 0.30; district-mean monthly anomaly correlation 0.79 (same month). Forecasts: RF not clearly better than climatology (+1.1 points [-3.0, +6.5]); clearly better than persistence (+9.0 [+2.5, +15.8]). Best match at lag 0, not lag 1-2                                                                                                                                                                                                 |
 | 2026-11-04 | [name] | Stage 9 figures reviewed                                              | `results/figures/stage9_lag_correlation.png`, `results/figures/stage9_anomaly_series.png`                                                                                                                                                                                                                                                                                                     | NDMI follows both references on the large swings (early-2019 dip, mid-2021 rise, about May 2022 peak, spring-2023 dip). Departures: about May 2022 (NDMI +4 standard units, SMAP +2), spring 2024 (NDMI -2, references near 0), mid-2025 (SMAP above NDMI). Point-level correlations (0.07-0.30) look weaker than the district-mean 0.79 because 20 m pixel noise averages out over 1,721 points                                                                                                                                                 |
+| 2026-12-10 | [name] | Stage 10: permutation and grouped importance                          | `src/10_importance.py`; `results/tables/stage10_*.csv`, `stage10_report.txt`; `results/figures/stage10_permutation_importance.png`, `stage10_group_importance.png`; Stage 5 Random Forest on 5,000 validation rows (2024), 5 shuffles, seed 42                                                                                                                                                | Base RMSE 0.0848. Grouped shares: optical 65.5%, rain 30.0%, season 2.1%, radar 1.5%, soil moisture 1.0%, quality flags about 0. Shuffling `NDMI_fill` alone takes RMSE to about 0.169 (worse than climatology). The retrain ablation says rain adds only about 4%, so quote the ablation for what rain adds and the grouped figure for what the model uses                                                                                                                                                                                      |
+| 2026-12-10 | [name] | SHAP attempted and abandoned                                          | `shap` 0.54.1 installed; `src/10_importance.py` re-run three times                                                                                                                                                                                                                                                                                                                            | The process disappeared after "Computing SHAP values for 300 rows" with no traceback (likely a native crash or memory exhaustion on the 329 MB forest). Results from the first run remain valid. Do not re-run the script with `shap` installed unless `NO_SHAP=1` is set                                                                                                                                                                                                                                                                        |
+| 2026-12-12 | [name] | Stage 11: export forecasts for the dashboard                          | `src/11_export_predictions.py`; `results/tables/stage11_predictions.csv` (one row per point and forecast month, 2024-2025), `stage11_points.csv`, `stage11_report.txt`                                                                                                                                                                                                                        | Uses the Stage 5 Random Forest (target months <= 2023, hold-out points excluded) and the Stage 4 climatology column. Adds the blend, text class labels, `low_confidence`, `split`, `spatial_holdout` and `block_id`. Low-confidence rule: low-coverage target month, or `\|RF - climatology\| > 0.15` NDMI (about the 90th percentile of the disagreement). Results: 32,514 rows (22 months, 1,721 points), reconciles with Stages 6 and 7. Blend RMSE: validation seen 0.0795, unseen 0.0743; test seen 0.0844, unseen 0.0734. Low-confidence rows 15.0% (validation 11.7%, test 18.5%); flagged rows verified to have higher blend RMSE (0.1061 vs 0.0765 on seen points). The blend's class agrees with the observed class in 77.6% of rows |
+| 2026-12-12 | [name] | Postgres schema & Stage 11 database load                            | `db/schema.sql`; database `kannur`; tables `points`, `predictions`, view `district_monthly`                                                                                                                                                                                                                                                                                                   | Created database `kannur` and ran `psql -U postgres -d kannur -f db/schema.sql` to ingest `stage11_points.csv` (1,721 rows) and `stage11_predictions.csv` (32,514 rows) for the Node/React dashboard API                                                                                                                                                                                                              |
+| 2026-12-12 | [name] | Report built & synced through Stage 11 and Postgres                   | `report/build_report.py`; `report/Crop_Stress_Kannur_Report.docx`                                                                                                                                                                                                                                                                                                                            | Initial report built 2026-12-10 through Stage 10; fixed script path resolution (`parents[1]`), corrected Section 4.2 Moderate-class F1 wording, added Section 4.8 (Tables 8-9: Stage 11 export, `low_confidence` validation, Postgres serving), updated Limitations & Appendix A, and rebuilt DOCX (574 KB)                                                                                                              |
 
-## Current status (2026-11-04)
+## Current status (2026-12-12)
 
-**Done:** data extraction 2019-2025 at 1,721 fixed cropland points (verified); gap handling; feature table with automated leakage checks; Ridge, Random Forest and XGBoost compared with persistence, seasonal-naive and climatology baselines; spatial hold-out and 2025 test evaluation; rolling-origin and equal-history evaluations; independent cross-check against SMAP and ERA5-Land; summary sent to the supervisor.
+**Done:** data extraction 2019-2025 at 1,721 fixed cropland points (verified); gap handling; feature table with automated leakage checks; Ridge, Random Forest and XGBoost compared with persistence, seasonal-naive and climatology baselines; spatial hold-out and 2025 test evaluation; rolling-origin and equal-history evaluations; independent cross-check against SMAP and ERA5-Land; permutation and grouped feature importance (SHAP attempted and abandoned); forecast table exported for the dashboard and `low_confidence` flag validated (Stage 11); Postgres database `kannur` created and loaded (`db/schema.sql`); DOCX report (`report/Crop_Stress_Kannur_Report.docx`) built and synced through Stage 11 and Postgres; summary sent to the supervisor.
 
 **Main findings so far:**
 
@@ -35,10 +40,13 @@ Format: date | who | what was done | settings / file names | notes
 - The Random Forest beat climatology in 2021-2024 but not in 2025. The gain shrinks as climatology gets more history, and a Random Forest trained on 1-2 years is about as good as a climatology built from all earlier years.
 - A 50/50 average of the Random Forest and climatology is the most robust forecaster (exploratory, chosen after seeing results).
 - NDMI follows independent soil moisture at regional scale (district-mean anomaly correlation 0.79 with SMAP root zone) and moderately at point level (kappa 0.31). This is regional agreement with modelled data, not field validation.
+- The fitted Random Forest relies mainly on the current optical state (65.5% of grouped permutation importance) and on rainfall (30.0%). Under retraining, rainfall adds only about 4% to RMSE, so the model's use of rain is largely substitutable.
 
-**Next:** SHAP on the Random Forest; dashboard (forecast, climatology, low-confidence flag); report sections written from this log; optional extras are listed under Open items.
+**Next:** dashboard UI/API in `dashboard/` (React + Node reading `points`, `predictions`, and `district_monthly` from `kannur`); optional extras are listed under Open items.
 
-**Not planned:** KVK field data; further model tuning (2024 and 2025 have been seen).
+**Known issue:** `shap` 0.54.1 is installed and crashes `10_importance.py`. Set `NO_SHAP=1` or uninstall it before re-running that script.
+
+**Not planned:** KVK field data; further model tuning (2024 and 2025 have been seen); SHAP (see Stage 10).
 
 ## Decisions
 
@@ -57,6 +65,10 @@ Format: date | who | what was done | settings / file names | notes
 - Proposed after the supervisor left method choices to the group (to be confirmed by the group): report Random Forest, XGBoost and the 50/50 blend with climatology side by side; present the blend as the recommended forecaster but label it exploratory (chosen after seeing results); validate against ERA5-Land and SMAP; a small GRU comparison is optional and done only if time allows.
 - The NDMI-versus-reference comparison (Stage 9, part 1) is the main independent validation. The forecast-versus-reference comparison (part 2) is descriptive only, because the forecast inputs (ERA5-Land soil moisture, CHIRPS rainfall) are themselves correlated with SMAP.
 - Wording for the report: NDMI stress classes agree moderately with independent soil moisture (kappa about 0.3 at point level, anomaly correlation about 0.8 at district level, same month). This is regional agreement with modelled reference data, not field validation.
+- SHAP is not used in the report (the Stage 10 attempt crashed). What the model uses is reported from grouped permutation importance, and what a feature group adds from the Stage 6 retrain ablations. Quote each only for its own question.
+- Dashboard architecture (as stated in the Stage 11 script, to be confirmed): the web side (React, Node, Postgres) never loads the model or the feature table; it reads the frozen Stage 11 tables. This replaces the Streamlit plan in the proposal.
+- The Stage 11 `blend` column is the exploratory forecaster. The dashboard should label it as such. Class names are stress classes: "High" means high stress (NDMI below 0).
+- The 0.15 disagreement threshold for the low-confidence flag is a display setting taken from the distribution of |RF - climatology| in the 2024-2025 rows. It is not a tuned model parameter; verified on 2026-12-12 that flagged rows have meaningfully higher blend RMSE (0.1061 vs 0.0765 on seen points) and lower class accuracy (64.7% vs 79.7%), so the flag is retained for the dashboard.
 
 ## Known limitations
 
@@ -89,9 +101,13 @@ Format: date | who | what was done | settings / file names | notes
 - Optional diagnostic: which training year flips the 2025 result (leave-one-year-out), plus a check with several random seeds. Diagnostic only. Do not use it to choose training years by their effect on 2025.
 - Look at April-May 2025 directly (actual vs predicted NDMI, timing of the rain within May) to understand the over-prediction. Optional.
 - ~~Reference export and cross-check~~ Done 2026-11-04 (Stage 9 section). SMAP L4 is model-only during the 2019 and 2022 instrument outages; optional: repeat part 1 excluding those months.
-- ~~SHAP on the Random Forest (script still to be written), then report figures.~~ Script written as `src/10_importance.py` and run 2026-12-10 (Stage 10). Permutation and grouped importance done; **SHAP itself still not run**, because `shap` is not installed under the interpreter in use. Report figures: permutation and grouped done, SHAP summary outstanding.
+- ~~SHAP on the Random Forest, then report figures.~~ Importance analysis done 2026-12-10 (Stage 10 section): permutation and grouped importance and their figures are complete. SHAP was attempted and abandoned (it crashes with `shap` 0.54.1); the report uses the grouped permutation results and the Stage 6 ablations instead.
 - Dashboard: forecast, climatology and a low-confidence flag where they disagree strongly; precomputed predictions, not live models.
-- Write the report sections (Methods, Data, Evaluation) from this log.
+- ~~Reconcile the Stage 11 summary with earlier stages.~~ Done: 32,514 rows match (validation 14,792 seen + 2,116 unseen; test 13,654 seen + 1,952 unseen); seen-point RMSE matches Stage 6 (validation RF 0.0860, climatology 0.0933; test RF 0.0984, climatology 0.0971); validation blend 0.0795 against 0.0796 in Stage 7 (rounding).
+- ~~Check the low-confidence flag: is the error of flagged rows larger than that of unflagged rows (RMSE of the blend by `low_confidence`, seen points)?~~ Done 2026-12-12 (added to `src/11_export_predictions.py`): yes — on seen points, flagged rows have blend RMSE 0.1061 (64.7% acc) vs 0.0765 (79.7% acc) for unflagged rows. Both causes add signal: low-coverage only 0.0933 (1,487 rows), disagreement > 0.15 NDMI 0.1119 (2,981 rows). Retained for the UI.
+- ~~Load `stage11_points.csv` and `stage11_predictions.csv` into Postgres using `db/schema.sql`.~~ Done 2026-12-12: created `kannur` database and ran `psql -U postgres -d kannur -f db/schema.sql`.
+- Record the dashboard build status (stack, hosting, what it shows) once it exists.
+- ~~Write the report sections (Methods, Data, Evaluation) from this log.~~ Done 2026-12-10 (`report/build_report.py`, `report/Crop_Stress_Kannur_Report.docx`) and synced 2026-12-12 through Stage 11, `low_confidence` validation, and Postgres.
 - Optional: add a district-mean panel to the Stage 9 lag figure so the point-level and district-level correlations appear together.
 - Optional: small GRU comparison on the rolling-origin folds, only if time allows.
 - ~~Discuss with supervisor how to frame the results~~ Summary sent 2026-11-04; no further action unless the supervisor asks.
@@ -575,29 +591,29 @@ Random Forest minus climatology, class accuracy in points: +1.1 [-3.0, +6.5] (re
 
 ### Top 10 by permutation (RMSE increase when the feature is shuffled)
 
-| #  | Feature        | Group           | Impurity | Permutation |
-| -- | -------------- | --------------- | -------- | ----------- |
-| 1  | NDMI_fill      | optical indices | 0.313    | 0.0839      |
-| 2  | rain_mm        | rain            | 0.080    | 0.0108      |
-| 3  | rain_sum2      | rain            | 0.079    | 0.0102      |
-| 4  | rain_sum3      | rain            | 0.123    | 0.0082      |
-| 5  | rain_mm_lag1   | rain            | 0.074    | 0.0032      |
-| 6  | NDVI_fill      | optical indices | 0.029    | 0.0031      |
-| 7  | NDMI_fill_lag1 | optical indices | 0.032    | 0.0029      |
-| 8  | month_cos      | season          | 0.019    | 0.0025      |
-| 9  | NDVI_fill_lag3 | optical indices | 0.014    | 0.0021      |
-| 10 | NDMI_diff1     | optical indices | 0.024    | 0.0017      |
+| #   | Feature        | Group           | Impurity | Permutation |
+| --- | -------------- | --------------- | -------- | ----------- |
+| 1   | NDMI_fill      | optical indices | 0.313    | 0.0839      |
+| 2   | rain_mm        | rain            | 0.080    | 0.0108      |
+| 3   | rain_sum2      | rain            | 0.079    | 0.0102      |
+| 4   | rain_sum3      | rain            | 0.123    | 0.0082      |
+| 5   | rain_mm_lag1   | rain            | 0.074    | 0.0032      |
+| 6   | NDVI_fill      | optical indices | 0.029    | 0.0031      |
+| 7   | NDMI_fill_lag1 | optical indices | 0.032    | 0.0029      |
+| 8   | month_cos      | season          | 0.019    | 0.0025      |
+| 9   | NDVI_fill_lag3 | optical indices | 0.014    | 0.0021      |
+| 10  | NDMI_diff1     | optical indices | 0.024    | 0.0017      |
 
 ### Groups (all features of a group shuffled together)
 
-| Group                      | Features | RMSE increase | Share of total |
-| -------------------------- | -------- | ------------- | -------------- |
-| optical indices            | 13       | 0.1149        | 65.5%          |
-| rain                       | 6        | 0.0526        | 30.0%          |
-| season                     | 2        | 0.0036        | 2.1%           |
-| radar                      | 8        | 0.0026        | 1.5%           |
-| soil moisture (ERA5-Land)  | 4        | 0.0018        | 1.0%           |
-| quality flags              | 5        | -0.00003      | -0.02%         |
+| Group                     | Features | RMSE increase | Share of total |
+| ------------------------- | -------- | ------------- | -------------- |
+| optical indices           | 13       | 0.1149        | 65.5%          |
+| rain                      | 6        | 0.0526        | 30.0%          |
+| season                    | 2        | 0.0036        | 2.1%           |
+| radar                     | 8        | 0.0026        | 1.5%           |
+| soil moisture (ERA5-Land) | 4        | 0.0018        | 1.0%           |
+| quality flags             | 5        | -0.00003      | -0.02%         |
 
 ### Reading of the results
 
@@ -615,3 +631,54 @@ Random Forest minus climatology, class accuracy in points: +1.1 [-3.0, +6.5] (re
 
 - `stage10_permutation_importance.png`: top 15 features, RMSE increase with the shuffle spread as error bars. `NDMI_fill` is roughly 8x the second bar, so the axis is dominated by it.
 - `stage10_group_importance.png`: the six groups on one axis, which is the readable summary for the report.
+
+## 2026-12-12 - Stage 11: forecast export for the dashboard
+
+`src/11_export_predictions.py`; outputs `results/tables/stage11_predictions.csv` (fact table, one row per point and forecast month for 2024-2025), `stage11_points.csv` (one row per point with longitude and latitude) and `stage11_report.txt`.
+
+### Design
+
+- Predictions come from the Stage 5 Random Forest (`models/rf_reg.pkl`), so every row for 2024 and 2025 is out of sample. The climatology column is the Stage 4 per-point, per-calendar-month baseline (years <= 2023).
+- The table freezes the forecasts so the web side never loads the 329 MB model or the 97 MB feature table.
+- Columns: `point_id`, `month` (the forecast month, `YYYY-MM`), `observed` (real NDMI, never a filled value), `rf_forecast`, `climatology`, `blend` (mean of the two), `class_pred` and `class_obs` (Low / Moderate / High stress, as text), `low_confidence`, `split` (val 2024, test 2025), `spatial_holdout`, `block_id`.
+- `low_confidence` = 1 where the forecast month has under 50% valid points, or where the Random Forest and the climatology differ by more than 0.15 NDMI.
+- Rows exist only where a real next-month observation exists, so 2024-07 and 2025-08 have no rows and the series is not contiguous. Empty values are blank, not -9999.
+- `spatial_holdout` and `block_id` are kept so the seen and unseen rows from the report can be reproduced.
+
+### Results of the run
+
+32,514 scorable forecast rows from 2024-01 to 2025-12 (22 months; 2024-07 and 2025-08 have no valid target), for all 1,721 points, with 357 to 1,721 rows per month. Predicted class share of the blend: Low 38.8%, Moderate 35.8%, High 25.5%. The blend's class equals the observed class in 77.6% of rows. Low-confidence rows: 15.0% overall (validation 11.7%, test 18.5%).
+
+| Split           | Points | Rows   | RF RMSE | Climatology RMSE | Blend RMSE | Blend vs climatology |
+| --------------- | ------ | ------ | ------- | ---------------- | ---------- | -------------------- |
+| Validation 2024 | seen   | 14,792 | 0.0860  | 0.0933           | 0.0795     | -14.8%               |
+| Validation 2024 | unseen | 2,116  | 0.0829  | 0.0868           | 0.0743     | -14.4%               |
+| Test 2025       | seen   | 13,654 | 0.0984  | 0.0971           | 0.0844     | -13.1%               |
+| Test 2025       | unseen | 1,952  | 0.0847  | 0.0865           | 0.0734     | -15.1%               |
+
+Reconciliation: row counts and the Random Forest and climatology RMSE match Stage 6 exactly; the validation blend (0.0795) matches the Stage 7 2024 fold (0.0796) within rounding. The blend is 13-15% below climatology in all four sets, including the 2025 test set where the Random Forest alone was not better than climatology. The blend is still exploratory: it was proposed after the Stage 6 results were seen.
+
+The low-confidence share (15.0%) is higher than the roughly 10% that the disagreement threshold alone was meant to flag, because the flag also covers every row in a low-coverage month. The 2025 share (18.5%) is higher partly because 2025 has more low-coverage months.
+
+### Low-confidence validation (added 2026-12-12, seen points, n = 28,446)
+
+| Subset / Cause            | Rows   | Blend RMSE | Blend MAE | RF RMSE | Clim RMSE | Class acc |
+| ------------------------- | ------ | ---------- | --------- | ------- | --------- | --------- |
+| `low_confidence = 0`      | 23,978 | 0.0765     | 0.0580    | 0.0814  | 0.0854    | 79.7%     |
+| `low_confidence = 1`      | 4,468  | 0.1061     | 0.0846    | 0.1362  | 0.1360    | 64.7%     |
+| `val` unflagged / flagged | 12,994 / 1,798 | 0.0739 / 0.1123 | 0.0560 / 0.0895 | 0.0770 / 0.1342 | 0.0838 / 0.1447 | 82.0% / 61.8% |
+| `test` unflagged / flagged| 10,984 / 2,670 | 0.0796 / 0.1016 | 0.0604 / 0.0813 | 0.0862 / 0.1376 | 0.0873 / 0.1298 | 77.0% / 66.7% |
+| Trigger: low coverage only| 1,487  | 0.0933     | 0.0731    | 0.0974  | 0.1039    | 69.5%     |
+| Trigger: `\|RF - clim\| > 0.15` | 2,981 | 0.1119 | 0.0903    | 0.1519  | 0.1495    | 62.4%     |
+
+Both triggers isolate higher-error forecasts across both splits, so the flag is retained for the dashboard.
+
+### Still to check
+
+- ~~Whether flagged rows really have larger error.~~ Verified 2026-12-12 (table above).
+- The table holds only the forecast month. If the dashboard should show when a forecast was issued (the month before), an `issued_month` column would need to be added.
+
+## 2026-12-12 - Postgres ingestion and report sync
+
+- **Database (`db/schema.sql`):** Created database `kannur` and executed `psql -U postgres -d kannur -f db/schema.sql`, loading `points` (1,721 rows) and `predictions` (32,514 rows) and exposing the `district_monthly` summary view for the Node/React dashboard.
+- **Report (`report/build_report.py` -> `report/Crop_Stress_Kannur_Report.docx`):** Initial DOCX was built on 2026-12-10 through Stage 10. Updated on 2026-12-12 to fix script path resolution (`ROOT = Path(__file__).resolve().parents[1]`), correct the Section 4.2 Moderate-class F1 label (per-class F1 rather than weighted F1), add Section 4.8 (Tables 8 and 9 covering Stage 11 blend performance, the `low_confidence` validation, and Postgres serving), add the non-contiguous 22-month note in Limitations, and update Appendix A. Rebuilt cleanly (`574 KB`).
