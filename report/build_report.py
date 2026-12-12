@@ -1,10 +1,10 @@
 """Build the project report as a DOCX.
 
-Run with the bundled python:
-  python build_report.py
-Output: Crop_Stress_Kannur_Report.docx  (workspace root; move into report/ afterwards)
+Run from the repo root:
+  python report/build_report.py
+Output: report/Crop_Stress_Kannur_Report.docx
 
-Every number here is taken from results/tables/*.csv and LOG.md.
+Every number here is taken from results/tables/*.csv, stage11_report.txt, and LOG.md.
 """
 import re
 from pathlib import Path
@@ -17,9 +17,9 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 FIGS = ROOT / "results" / "figures"
-OUT = ROOT / "Crop_Stress_Kannur_Report.docx"
+OUT = Path(__file__).resolve().parent / "Crop_Stress_Kannur_Report.docx"
 
 doc = Document()
 
@@ -163,7 +163,7 @@ for _ in range(6):
     doc.add_paragraph()
 para("Author:  [name]", size=12, align=WD_ALIGN_PARAGRAPH.CENTER)
 para("Supervisor:  [name]", size=12, align=WD_ALIGN_PARAGRAPH.CENTER)
-para("10 December 2026", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
+para("12 December 2026", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
 para("Data: 1,721 cropland points, January 2019 - December 2025 (84 months)",
      size=10, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER)
 
@@ -515,7 +515,7 @@ add_table(
     widths=[3.8, 2.6, 2.9, 2.7, 2.8, 2.2],
 )
 body(
-    "The Moderate class is consistently the hardest to predict (weighted F1 around 0.61 on validation, "
+    "The Moderate class is consistently the hardest to predict (per-class F1 around 0.62 on validation, "
     "falling to 0.56 on test for the Random Forest), which is unsurprising: it is the central band, "
     "bounded on both sides, and thresholds on a continuous index make neighbouring classes physically "
     "indistinguishable near the boundary."
@@ -705,6 +705,58 @@ body(
     "of using a vegetation-water index as a stand-in for soil moisture."
 )
 
+doc.add_heading("4.8  Operational forecast export and uncertainty flag", level=2)
+body(
+    "To serve forecasts without loading the 329 MB Random Forest pickle or the 97 MB feature table in "
+    "a web application, Stage 11 exports all 32,514 out-of-sample rows for 2024-2025 (22 observed months; "
+    "July 2024 and August 2025 have no valid target) and the 1,721 point coordinates into two flat CSVs "
+    "loaded into PostgreSQL (tables points and predictions, plus a district_monthly summary view). "
+    "Each row carries observed NDMI, the Random Forest forecast, climatology, the 50/50 exploratory "
+    "blend, text stress classes derived from the blend, and a binary low_confidence flag."
+)
+table_caption("Table 8. Stage 11 export performance across all four splits (32,514 scorable rows). "
+              "The 50/50 blend is exploratory (proposed after Stage 6).")
+add_table(
+    ["Split", "Points", "Rows", "RF RMSE", "Climatology RMSE", "Blend RMSE", "Blend vs clim. (%)"],
+    [
+        ["Validation 2024", "seen", "14,792", "0.0860", "0.0933", "0.0795", "-14.8"],
+        ["Validation 2024", "unseen", "2,116", "0.0829", "0.0868", "0.0743", "-14.4"],
+        ["Test 2025", "seen", "13,654", "0.0984", "0.0971", "0.0844", "-13.1"],
+        ["Test 2025", "unseen", "1,952", "0.0847", "0.0865", "0.0734", "-15.1"],
+    ],
+    widths=[3.0, 1.8, 1.8, 2.0, 2.8, 2.2, 2.8],
+)
+body(
+    "Across all 32,514 exported rows, the blend achieves 77.6% exact stress-class agreement with "
+    "observed NDMI classes and reduces RMSE by 13-15% relative to climatology on every split, "
+    "including the 2025 test set where the Random Forest alone trailed climatology. Because the blend "
+    "was introduced after viewing the 2024-2025 results, it is labelled exploratory in both the "
+    "database schema and downstream views."
+)
+body(
+    "The low_confidence flag marks 15.0% of rows overall (11.7% in 2024, 18.5% in 2025) whenever "
+    "either (i) the target month has fewer than 50% valid optical points or (ii) the Random Forest "
+    "and climatology disagree by more than 0.15 NDMI (roughly the 90th percentile of disagreement). "
+    "Validation on the 28,446 seen rows confirms that the flag is informative rather than cosmetic "
+    "(Table 9): flagged rows have a 39% higher blend RMSE (0.1061 against 0.0765) and 15 percentage "
+    "points lower class accuracy (64.7% against 79.7%), with both triggers isolating higher-error "
+    "forecasts across both years."
+)
+table_caption("Table 9. Empirical validation of the low_confidence flag on seen points (n = 28,446).")
+add_table(
+    ["Subset / Trigger", "Rows", "Blend RMSE", "Blend MAE", "RF RMSE", "Clim RMSE", "Class acc (%)"],
+    [
+        ["low_confidence = 0", "23,978", "0.0765", "0.0580", "0.0814", "0.0854", "79.7"],
+        ["low_confidence = 1", "4,468", "0.1061", "0.0846", "0.1362", "0.1360", "64.7"],
+        ["Validation 2024 (0 / 1)", "12,994 / 1,798", "0.0739 / 0.1123", "0.0560 / 0.0895", "0.0770 / 0.1342", "0.0838 / 0.1447", "82.0 / 61.8"],
+        ["Test 2025 (0 / 1)", "10,984 / 2,670", "0.0796 / 0.1016", "0.0604 / 0.0813", "0.0862 / 0.1376", "0.0873 / 0.1298", "77.0 / 66.7"],
+        ["Trigger: low coverage only", "1,487", "0.0933", "0.0731", "0.0974", "0.1039", "69.5"],
+        ["Trigger: |RF - clim| > 0.15", "2,981", "0.1119", "0.0903", "0.1519", "0.1495", "62.4"],
+    ],
+    widths=[4.2, 2.5, 2.4, 2.4, 2.2, 2.2, 2.0],
+    font_size=8,
+)
+
 # =====================================================================
 # 5 DISCUSSION
 # =====================================================================
@@ -782,6 +834,9 @@ for t_ in (
     "Training-window sensitivity is unexplained (Section 5) and is reported rather than resolved.",
     "The 50/50 blend with climatology is exploratory: it was proposed after the 2024 and 2025 results "
     "were seen, so its performance on those years is not a clean test.",
+    "The exported forecast table (Stage 11 / PostgreSQL) covers 22 of 24 months in 2024-2025 because "
+    "July 2024 and August 2025 have no valid observations, so downstream consumers cannot assume a "
+    "contiguous monthly series; the table also indexes only the target month rather than issue month.",
 ):
     bullet(t_)
 
@@ -850,9 +905,11 @@ doc.add_heading("Appendix A  Reproducibility", level=1)
 body(
     "All analysis is scripted. The pipeline runs in order: export (01-03, Google Earth Engine and "
     "Python), data quality and gap handling (02-03), feature construction (04), training (05), "
-    "evaluation (06), rolling origin (07), equal history (08), cross-check (09) and feature importance "
-    "(10). A pre-evaluation consistency check (preStage06_check.py) asserts that the fill method, feature "
-    "count, class mix and split boundaries agree with the configuration before any score is computed."
+    "evaluation (06), rolling origin (07), equal history (08), cross-check (09), feature importance "
+    "(10), operational export (11_export_predictions.py) and PostgreSQL ingestion (db/schema.sql into "
+    "database kannur). A pre-evaluation consistency check (preStage06_check.py) asserts that the fill "
+    "method, feature count, class mix and split boundaries agree with the configuration before any "
+    "score is computed."
 )
 body(
     "Environment: Python 3.14.0, numpy 2.4.4, pandas 3.1.0, scikit-learn 1.9.1, xgboost 3.3.0. "
@@ -860,10 +917,11 @@ body(
     "validation outputs are kept alongside the scripts."
 )
 body(
-    "Every table in this report is generated from a CSV in results/tables/. Direct sources: Table 1 and "
+    "Every table in this report is generated from outputs in results/tables/. Direct sources: Table 1 and "
     "2 from stage6_regression.csv and stage6_classification.csv; Table 3 from stage6_ablation.csv; Table "
     "4 from stage7_rolling_origin.csv; Table 5 from stage8_common_years.csv; Table 6 from "
-    "stage10_group_importance.csv; Table 7 from stage9_proxy_vs_reference.csv."
+    "stage10_group_importance.csv; Table 7 from stage9_proxy_vs_reference.csv; Tables 8 and 9 from "
+    "stage11_report.txt and stage11_predictions.csv."
 )
 body(
     "One component did not run: SHAP values could not be computed on this environment (a native-level "
