@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "data" / "processed"
 TAB = ROOT / "results" / "tables"
 
-YEARS = (2024, 2025)        # the evaluated period; widen to (2023, 2024, 2025) for more history
+YEARS = (2024, 2025, 2026)        # the evaluated period; widen to (2023, 2024, 2025) for more history
 DISAGREE_THRESHOLD = 0.15   # NDMI units. The observed |RF - climatology| distribution has median
                             # 0.053 and 90th percentile 0.151, so 0.05 flags half the table and
                             # carries no information. 0.15 flags the most uncertain ~10%.
@@ -90,9 +90,10 @@ def main():
         & d.target_valid.eq(1)
         & d.target_year.isin(YEARS)
         & d.target_NDMI.notna()
+        & d[feats].notna().all(axis=1)
     ].copy()
     d = d.sort_values(["point_id", "target_year", "target_month"]).reset_index(drop=True)
-    print(f"scorable rows in {YEARS[0]}-{YEARS[1]}: {len(d):,} of {n_all:,} "
+    print(f"scorable rows in {YEARS[0]}-{YEARS[-1]}: {len(d):,} of {n_all:,} "
           f"({d.point_id.nunique():,} points)")
 
     # --- predict in chunks so memory stays flat ---
@@ -173,11 +174,10 @@ def main():
     print("\nRMSE by split and hold-out status (seen rows reproduce report Table 1):")
     for (split, ho), g in out.groupby(["split", "spatial_holdout"]):
         label = "unseen" if ho else "seen"
-        print(f"  {split:4s} {label:6s} n={len(g):6,}  "
+        print(f"  {split:5s} {label:6s} n={len(g):6,}  "
               f"RF {rmse(g.observed, g.rf_forecast):.4f}  "
               f"clim {rmse(g.observed, g.climatology):.4f}  "
               f"blend {rmse(g.observed, g.blend):.4f}")
-
     # Validate low_confidence flag on seen points (does it isolate larger errors?).
     seen = out[out.spatial_holdout == 0].copy()
     print("\nlow_confidence validation (seen points, spatial_holdout=0):")

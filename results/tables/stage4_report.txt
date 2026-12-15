@@ -1,0 +1,35 @@
+
+LEAKAGE AND ALIGNMENT CHECKS
+  [PASS] target month = feature month + 1 for every row
+  [PASS] target_NDMI equals the raw NDMI of the next month (3000 random rows)
+  [PASS] lag1-3 values equal the filled NDMI 1-3 months earlier
+  [PASS] no target column is used as a feature
+  [PASS] features and baselines for months <= 2024-06 are unchanged when later data is scrambled
+  [PASS] train < val < test in target time, no overlap
+  [PASS] hold-out blocks never overlap training blocks (5 blocks, 224 points)
+
+Saved D:\Project\crop-stress-kannur\data\processed\features.csv (163495, 58)
+
+Rows per split (scorable = target is a real observation):
+split_time  spatial_holdout  rows  points  scorable
+     other                0 17964    1497     15675
+     other                1  2688     224      2487
+      test                0 17964    1497     13654
+      test                1  2688     224      1952
+     train                0 88323    1497     79439
+     train                1 13216     224     11927
+       val                0 17964    1497     14792
+       val                1  2688     224      2116
+
+Proxy class mix among scorable rows (0 Low, 1 Moderate, 2 High stress):
+target_class_proxy    0.0    1.0    2.0
+split_time                             
+other               0.438  0.334  0.228
+test                0.401  0.336  0.263
+train               0.417  0.305  0.277
+val                 0.426  0.283  0.291
+
+Simple baseline RMSE on scorable VAL rows (real targets only):
+  base_persistence     RMSE 0.1295   rows 16908
+  base_seasonal_naive  RMSE 0.0980   rows 16908
+  base_clim            RMSE 0.0925   rows 16908

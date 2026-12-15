@@ -26,7 +26,7 @@ async function fetchJson(url) {
 
 export default function App() {
   const [summary, setSummary] = useState([]);
-  const [selectedMonth, setSelectedMonth] = useState('2025-12');
+  const [selectedMonth, setSelectedMonth] = useState('2026-11');
   const [layerMode, setLayerMode] = useState('blend');
   const [holdoutFilter, setHoldoutFilter] = useState('all');
   const [lowConfOnly, setLowConfOnly] = useState(false);
@@ -130,6 +130,22 @@ export default function App() {
 
   const activePointRow = selectedMonthRow || (pointSeries.length ? pointSeries[pointSeries.length - 1] : null);
 
+  const allMonths = useMemo(() => {
+    if (!summary.length) return [];
+    const [sy, sm] = summary[0].month.split('-').map(Number);
+    const [ey, em] = summary[summary.length - 1].month.split('-').map(Number);
+    const out = [];
+    for (let y = sy, m = sm; y < ey || (y === ey && m <= em); ) {
+      out.push(`${y}-${String(m).padStart(2, '0')}`);
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+    }
+    return out;
+  }, [summary]);
+
   function onCoordFormSubmit(e) {
     e.preventDefault();
     const lat = Number(latInput);
@@ -147,7 +163,7 @@ export default function App() {
         <div>
           <h1>Kannur Crop Moisture Stress Explorer</h1>
           <p className="subtitle">
-            1,721 WorldCover cropland points · 2024–2025 out-of-sample (2024-07 &amp; 2025-08 omitted: no cloud-free data) ·{' '}
+            1,721 WorldCover cropland points · 2024–2026 out-of-sample (2024-07, 2025-08 &amp; 2026-12 omitted) ·{' '}
             <strong>50/50 Blend is exploratory</strong>
           </p>
         </div>
@@ -287,7 +303,9 @@ export default function App() {
                     <div className="metric-box">
                       <span>Random Forest</span>
                       <strong>{formatNdmi(activePointRow.rf_forecast)}</strong>
-                      <small>Split: {activePointRow.split}</small>
+                      <small>
+                        Split: {activePointRow.split === 'other' ? 'forward (2026)' : activePointRow.split}
+                      </small>
                     </div>
                     <div className="metric-box">
                       <span>Climatology</span>
@@ -298,12 +316,14 @@ export default function App() {
                 </>
               )}
 
-              <h3>Point NDMI History (2024–2025)</h3>
+              <h3>Point NDMI History (2024–2026)</h3>
               <NdmiChart
                 rows={pointSeries}
+                months={allMonths}
                 seriesKeys={POINT_SERIES_KEYS}
                 activeMonth={selectedMonth}
                 onSelectMonth={setSelectedMonth}
+                note="Line breaks = cloud-covered months at this point"
               />
             </>
           )}
@@ -331,6 +351,7 @@ export default function App() {
 
         <NdmiChart
           rows={summary}
+          months={allMonths}
           seriesKeys={DISTRICT_SERIES_KEYS}
           activeMonth={selectedMonth}
           onSelectMonth={setSelectedMonth}

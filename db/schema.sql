@@ -44,7 +44,7 @@ CREATE TABLE predictions (
     class_pred      text         NOT NULL CHECK (class_pred IN ('Low','Moderate','High')),
     class_obs       text         CHECK (class_obs  IN ('Low','Moderate','High')),
     low_confidence  boolean      NOT NULL DEFAULT false,
-    split           text         NOT NULL CHECK (split IN ('val','test')),
+    split           text         NOT NULL CHECK (split IN ('val','test','other')),
     spatial_holdout boolean      NOT NULL DEFAULT false,
     block_id        text,
     PRIMARY KEY (point_id, month)

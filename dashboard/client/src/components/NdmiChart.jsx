@@ -1,14 +1,28 @@
-import { ALL_MONTHS_2024_2025 } from '../constants.js';
-
 const W = 680;
 const H = 220;
 const PAD = { top: 14, right: 16, bottom: 28, left: 42 };
 const Y_MIN = -0.35;
 const Y_MAX = 0.55;
 
-function xPos(idx) {
+function buildMonthRange(startYm, endYm) {
+  const [sy, sm] = startYm.split('-').map(Number);
+  const [ey, em] = endYm.split('-').map(Number);
+  const out = [];
+  for (let y = sy, m = sm; y < ey || (y === ey && m <= em); ) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+function xPos(idx, total) {
   const innerW = W - PAD.left - PAD.right;
-  return PAD.left + (idx / (ALL_MONTHS_2024_2025.length - 1)) * innerW;
+  if (total <= 1) return PAD.left + innerW / 2;
+  return PAD.left + (idx / (total - 1)) * innerW;
 }
 
 function yPos(val) {
@@ -18,17 +32,17 @@ function yPos(val) {
 }
 
 /** Build SVG path segments without connecting across missing months. */
-function buildPath(rowsByMonth, key) {
+function buildPath(months, rowsByMonth, key) {
   let d = '';
   let penDown = false;
-  ALL_MONTHS_2024_2025.forEach((m, idx) => {
+  months.forEach((m, idx) => {
     const row = rowsByMonth.get(m);
     const v = row ? row[key] : null;
     if (v == null || Number.isNaN(v)) {
       penDown = false;
       return;
     }
-    const x = xPos(idx).toFixed(1);
+    const x = xPos(idx, months.length).toFixed(1);
     const y = yPos(v).toFixed(1);
     d += penDown ? ` L ${x} ${y}` : ` M ${x} ${y}`;
     penDown = true;
@@ -37,17 +51,26 @@ function buildPath(rowsByMonth, key) {
 }
 
 /**
- * Reusable 24-month NDMI chart showing observed, blend (exploratory), and climatology
+ * Reusable NDMI chart showing observed, blend (exploratory), and climatology
  * series against stress-class threshold bands. Breaks lines cleanly on cloud-empty months.
  */
 export default function NdmiChart({
   rows,
+  months: propMonths,
   seriesKeys,
   activeMonth,
   onSelectMonth,
+  note = 'Gaps at 2024-07 & 2025-08 = no cloud-free data (2026-12 omitted)',
 }) {
+  const months =
+    propMonths && propMonths.length > 0
+      ? propMonths
+      : rows.length > 0
+        ? buildMonthRange(rows[0].month, rows[rows.length - 1].month)
+        : buildMonthRange('2024-01', '2026-11');
+
   const byMonth = new Map(rows.map((r) => [r.month, r]));
-  const activeIdx = ALL_MONTHS_2024_2025.indexOf(activeMonth);
+  const activeIdx = months.indexOf(activeMonth);
   const yZero = yPos(0);
   const yMod = yPos(0.2);
 
@@ -107,8 +130,8 @@ export default function NdmiChart({
         {/* Active month marker */}
         {activeIdx >= 0 && (
           <line
-            x1={xPos(activeIdx)}
-            x2={xPos(activeIdx)}
+            x1={xPos(activeIdx, months.length)}
+            x2={xPos(activeIdx, months.length)}
             y1={PAD.top}
             y2={H - PAD.bottom}
             stroke="#1d4ed8"
@@ -121,7 +144,7 @@ export default function NdmiChart({
         {seriesKeys.map((s) => (
           <path
             key={s.key}
-            d={buildPath(byMonth, s.key)}
+            d={buildPath(months, byMonth, s.key)}
             fill="none"
             stroke={s.color}
             strokeWidth={s.width || 2}
@@ -130,10 +153,10 @@ export default function NdmiChart({
         ))}
 
         {/* Month ticks & clickable hit areas */}
-        {ALL_MONTHS_2024_2025.map((m, idx) => {
-          const x = xPos(idx);
+        {months.map((m, idx) => {
+          const x = xPos(idx, months.length);
           const hasData = byMonth.has(m);
-          const showLabel = idx % 3 === 0 || m === '2025-12';
+          const showLabel = idx % 3 === 0;
           return (
             <g key={m}>
               {showLabel && (
@@ -165,7 +188,7 @@ export default function NdmiChart({
             {s.label}
           </span>
         ))}
-        <span className="chart-legend-note">Gaps at 2024-07 &amp; 2025-08 = no cloud-free data</span>
+        {note && <span className="chart-legend-note">{note}</span>}
       </div>
     </div>
   );
