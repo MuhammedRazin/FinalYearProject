@@ -6,9 +6,10 @@ What it does
   1. Cleans extreme optical values and treats near-empty months as missing.
   2. Fills soil moisture for permanently masked points (nearest valid point).
   3. Fills short radar gaps (causal forward-fill).
-  4. Compares three CAUSAL fill methods for NDMI by hiding values we know
+  4. Imputes trailing weather reanalysis lag (late-2026 rain/soil) from <= 2023 climatology.
+  5. Compares three CAUSAL fill methods for NDMI by hiding values we know
      (validation uses years <= 2021 for climatology and scores 2022-2023).
-  5. Writes data/processed/monthly_filled.csv with fill columns and flags.
+  6. Writes data/processed/monthly_filled.csv with fill columns and flags.
 
 Causal = a value at month t only uses data from months before t. This matters:
 interpolating across a gap would use FUTURE observations and leak them into
@@ -55,7 +56,20 @@ def load():
     n_pts = df.point_id.nunique()
     n_t = df[["year", "month"]].drop_duplicates().shape[0]
     assert len(df) == n_pts * n_t, "grid is not complete (points x months)"
-    print(f"Loaded {len(files)} files: {n_pts} points x {n_t} months")
+
+    # Append unobserved 2027-01 target placeholder grid so 2026-12 forms a (t, t+1) pair
+    pts = df[["point_id", "lon", "lat"]].drop_duplicates("point_id").copy()
+    pts["year"] = 2027
+    pts["month"] = 1
+    df = (
+        pd.concat([df, pts], ignore_index=True)
+        .sort_values(["point_id", "year", "month"])
+        .reset_index(drop=True)
+    )
+    n_pts = df.point_id.nunique()
+    n_t = df[["year", "month"]].drop_duplicates().shape[0]
+    assert len(df) == n_pts * n_t, "grid is not complete after adding 2027-01 placeholder"
+    print(f"Loaded {len(files)} files (+ 2027-01 target placeholder): {n_pts} points x {n_t} months")
     return df, n_pts, n_t
 
 
@@ -97,6 +111,26 @@ def fill_radar(df):
     df["s1_filled"] = (before & df.VV.notna()).astype(int)
     print(f"Radar: {int(df.s1_filled.sum())} rows forward-filled (limit 2 months); "
           f"still missing = {int(df.VV.isna().sum())}")
+    return df
+
+
+def fill_weather_lag(df):
+    """Impute trailing weather reanalysis lag (e.g., 2026-11/12 rain & soil) from <= 2023 clim."""
+    imputed = np.zeros(len(df), dtype=int)
+    for col in ("rain_mm", "soil_moist"):
+        miss = df[col].isna() & (df["year"] < 2027)
+        if miss.any():
+            clim = (
+                df[df["year"] <= FINAL_TRAIN_END]
+                .groupby(["point_id", "month"])[col]
+                .mean()
+            )
+            clim = clim.fillna(clim.groupby("month").transform("mean"))
+            keys = pd.MultiIndex.from_frame(df.loc[miss, ["point_id", "month"]])
+            df.loc[miss, col] = clim.reindex(keys).to_numpy()
+            imputed |= miss.to_numpy().astype(int)
+    df["weather_imputed"] = imputed
+    print(f"Weather lag: {int(imputed.sum())} rows imputed from <= {FINAL_TRAIN_END} climatology")
     return df
 
 
@@ -198,6 +232,7 @@ def main():
     df = clean_optical(df)
     df = fill_soil(df, n_pts, n_t)
     df = fill_radar(df)
+    df = fill_weather_lag(df)
 
     months = df.month.values[:n_t]
     years = df.year.values[:n_t]

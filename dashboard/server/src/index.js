@@ -51,6 +51,7 @@ app.get('/api/summary', async (_req, res, next) => {
     const { rows } = await pool.query(
       `SELECT to_char(month, 'YYYY-MM') AS month,
               n_points::int            AS n_points,
+              n_observed::int          AS n_observed,
               mean_observed::float8    AS mean_observed,
               mean_rf::float8          AS mean_rf,
               mean_climatology::float8 AS mean_climatology,
@@ -58,6 +59,9 @@ app.get('/api/summary', async (_req, res, next) => {
               n_high::int              AS n_high,
               n_moderate::int          AS n_moderate,
               n_low::int               AS n_low,
+              n_obs_high::int          AS n_obs_high,
+              n_obs_moderate::int      AS n_obs_moderate,
+              n_obs_low::int           AS n_obs_low,
               low_conf_pct::float8     AS low_conf_pct
        FROM   district_monthly
        ORDER  BY month ASC`,
@@ -70,7 +74,7 @@ app.get('/api/summary', async (_req, res, next) => {
 
 app.get('/api/points', async (req, res, next) => {
   try {
-    const month = String(req.query.month || '2025-12');
+    const month = String(req.query.month || '2027-01');
     if (!MONTH_RE.test(month)) {
       return res.status(400).json({ error: 'Invalid month format. Expected YYYY-MM.' });
     }

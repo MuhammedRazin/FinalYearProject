@@ -15,22 +15,22 @@ Outputs
 Columns in stage11_predictions.csv
   point_id            integer key, joins to stage11_points.csv
   month               'YYYY-MM', the month being *forecast* (t+1)
-  observed            real NDMI for that month (never a filled value)
+  observed            real NDMI for that month (never a filled value; blank for future target)
   rf_forecast         Random Forest prediction
   climatology         per-point, per-calendar-month climatology baseline
   blend               mean of the two, the exploratory forecaster
   class_pred          'Low' / 'Moderate' / 'High' from the blend
-  class_obs           same, from the observation
-  low_confidence      1 where the target month is flagged low confidence, or where the model
-                      and the climatology differ by more than DISAGREE_THRESHOLD
-  split               'val' (2024) or 'test' (2025)
+  class_obs           same, from the observation (blank when observed is NULL)
+  low_confidence      1 where the target month is flagged low confidence, weather inputs were
+                      imputed, or where the model and climatology differ by > DISAGREE_THRESHOLD
+  split               'val' (2024), 'test' (2025), or 'other' (2026+)
   spatial_holdout     1 for the 224 points excluded from training; filter this to reproduce
                       the report's "unseen" rows, or exclude it to reproduce the "seen" rows
   block_id            the 0.1-degree block the point falls in, for block-level resampling
 
 Notes for the loader
   - Class labels are written as text, not 0/1/2, so the API and the UI need no lookup table.
-  - Empty forecast values are left blank rather than -9999, so Postgres NULL is unambiguous.
+  - Empty forecast/observation values are left blank rather than -9999, so Postgres NULL is unambiguous.
   - Rounding to 4 decimals is applied to NDMI columns; that is well below model resolution.
   - Two months in the range have no rows at all (2024-07, 2025-08): no valid target NDMI.
     Consumers must not assume a contiguous monthly series.
@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "data" / "processed"
 TAB = ROOT / "results" / "tables"
 
-YEARS = (2024, 2025, 2026)        # the evaluated period; widen to (2023, 2024, 2025) for more history
+YEARS = (2024, 2025, 2026, 2027)
 DISAGREE_THRESHOLD = 0.15   # NDMI units. The observed |RF - climatology| distribution has median
                             # 0.053 and 90th percentile 0.151, so 0.05 flags half the table and
                             # carries no information. 0.15 flags the most uncertain ~10%.
@@ -85,15 +85,16 @@ def main():
 
     d = pd.read_csv(P / "features.csv")
     n_all = len(d)
+    is_scored = d.target_valid.eq(1) & d.target_NDMI.notna()
+    is_future = d.target_year.eq(2027) & d.target_month.eq(1)
     d = d[
         d.lags_complete.eq(1)
-        & d.target_valid.eq(1)
         & d.target_year.isin(YEARS)
-        & d.target_NDMI.notna()
+        & (is_scored | is_future)
         & d[feats].notna().all(axis=1)
     ].copy()
     d = d.sort_values(["point_id", "target_year", "target_month"]).reset_index(drop=True)
-    print(f"scorable rows in {YEARS[0]}-{YEARS[-1]}: {len(d):,} of {n_all:,} "
+    print(f"exported rows in {YEARS[0]}-{YEARS[-1]}: {len(d):,} of {n_all:,} "
           f"({d.point_id.nunique():,} points)")
 
     # --- predict in chunks so memory stays flat ---
@@ -113,10 +114,17 @@ def main():
         "climatology": d.base_clim.to_numpy(),
     })
     out["blend"] = (out.rf_forecast + out.climatology) / 2.0
+    obs_arr = out.observed.to_numpy()
     out["class_pred"] = pd.Series(class_id(out.blend.to_numpy()), dtype="int64").map(CLASS_NAMES)
-    out["class_obs"] = pd.Series(class_id(out.observed.to_numpy()), dtype="int64").map(CLASS_NAMES)
+    out["class_obs"] = np.where(
+        np.isnan(obs_arr),
+        "",
+        pd.Series(class_id(obs_arr), dtype="int64").map(CLASS_NAMES),
+    )
+    w_imp = d["weather_imputed"].fillna(0).to_numpy().astype(int) if "weather_imputed" in d.columns else 0
     out["low_confidence"] = (
         d.target_low_conf.fillna(0).to_numpy().astype(int)
+        | w_imp
         | ((out.rf_forecast - out.climatology).abs() > DISAGREE_THRESHOLD).astype(int)
     )
     out["split"] = d.split_time.to_numpy()
@@ -151,17 +159,18 @@ def main():
     print(f"\nmonths covered: {out.month.nunique()}  ({out.month.min()} to {out.month.max()})")
     print(f"rows per month: {out.groupby('month').size().min():,} to "
           f"{out.groupby('month').size().max():,}")
-    all_months = [f"{y}-{m:02d}" for y in YEARS for m in range(1, 13)]
+    all_months = sorted(set(out.month) | {f"{y}-{m:02d}" for y in (2024, 2025, 2026) for m in range(1, 13)})
     missing = [m for m in all_months if m not in set(out.month)]
-    print(f"months with no valid target: {missing if missing else 'none'}")
+    print(f"months with no rows: {missing if missing else 'none'}")
 
     print("\nforecast class distribution (blend), %:")
     share = (out.class_pred.value_counts(normalize=True).reindex(["Low", "Moderate", "High"]) * 100)
     print(share.round(1).to_string())
 
-    print("\nclass agreement between forecast and observation, %:")
-    print(f"  exact agreement: {(out.class_pred == out.class_obs).mean()*100:.1f}")
-    print(f"\nlow-confidence rows: {out.low_confidence.mean()*100:.1f}%  "
+    scored = out[out.observed.notna()].copy()
+    print("\nclass agreement between forecast and observation (scored rows), %:")
+    print(f"  exact agreement: {(scored.class_pred == scored.class_obs).mean()*100:.1f}")
+    print(f"\nlow-confidence rows (all exported): {out.low_confidence.mean()*100:.1f}%  "
           f"(threshold {DISAGREE_THRESHOLD} NDMI)")
 
     print("\nsplit breakdown:")
@@ -171,20 +180,20 @@ def main():
                                    ).to_string())
 
     # These reproduce Table 1 of the report: seen = spatial_holdout 0, unseen = 1.
-    print("\nRMSE by split and hold-out status (seen rows reproduce report Table 1):")
-    for (split, ho), g in out.groupby(["split", "spatial_holdout"]):
+    print("\nRMSE by split and hold-out status (scored rows; seen rows reproduce report Table 1):")
+    for (split, ho), g in scored.groupby(["split", "spatial_holdout"]):
         label = "unseen" if ho else "seen"
         print(f"  {split:5s} {label:6s} n={len(g):6,}  "
               f"RF {rmse(g.observed, g.rf_forecast):.4f}  "
               f"clim {rmse(g.observed, g.climatology):.4f}  "
               f"blend {rmse(g.observed, g.blend):.4f}")
     # Validate low_confidence flag on seen points (does it isolate larger errors?).
-    seen = out[out.spatial_holdout == 0].copy()
-    print("\nlow_confidence validation (seen points, spatial_holdout=0):")
+    seen = scored[scored.spatial_holdout == 0].copy()
+    print("\nlow_confidence validation (scored seen points, spatial_holdout=0):")
     for lc, g in seen.groupby("low_confidence"):
         _print_group_metrics(f"low_conf={lc}", g)
 
-    print("\nlow_confidence by split (seen points):")
+    print("\nlow_confidence by split (scored seen points):")
     for (split, lc), g in seen.groupby(["split", "low_confidence"]):
         _print_group_metrics(f"{split} low_conf={lc}", g)
 
@@ -193,7 +202,7 @@ def main():
         seen.low_confidence == 0, "unflagged",
         np.where(disagree, f"disagree>{DISAGREE_THRESHOLD}", "low_cov_only"),
     )
-    print("\nlow_confidence by trigger cause (seen points):")
+    print("\nlow_confidence by trigger cause (scored seen points):")
     for cause in ("unflagged", "low_cov_only", f"disagree>{DISAGREE_THRESHOLD}"):
         g = seen[seen.cause == cause]
         if len(g):

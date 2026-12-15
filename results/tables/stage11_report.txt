@@ -1,55 +1,55 @@
 model: 300 trees, 38 features
-scorable rows in 2024-2026: 48,966 of 163,495 (1,721 points)
-predicted 48,966 rows
+exported rows in 2024-2027: 52,397 of 165,216 (1,721 points)
+predicted 52,397 rows
 
-wrote D:\Project\crop-stress-kannur\results\tables\stage11_predictions.csv  (3.3 MB, 48,966 rows)
+wrote D:\Project\crop-stress-kannur\results\tables\stage11_predictions.csv  (3.5 MB, 52,397 rows)
 wrote D:\Project\crop-stress-kannur\results\tables\stage11_points.csv  (42 KB, 1,721 rows)
 
-months covered: 33  (2024-01 to 2026-11)
+months covered: 35  (2024-01 to 2027-01)
 rows per month: 357 to 1,721
-months with no valid target: ['2024-07', '2025-08', '2026-12']
+months with no rows: ['2024-07', '2025-08']
 
 forecast class distribution (blend), %:
 class_pred
-Low         39.8
-Moderate    35.0
-High        25.2
+Low         40.3
+Moderate    35.3
+High        24.4
 
-class agreement between forecast and observation, %:
-  exact agreement: 77.3
+class agreement between forecast and observation (scored rows), %:
+  exact agreement: 77.4
 
-low-confidence rows: 13.3%  (threshold 0.15 NDMI)
+low-confidence rows (all exported): 19.0%  (threshold 0.15 NDMI)
 
 split breakdown:
         rows  months  low_conf_pct
 split                             
-other  16452      11          10.0
+other  19883      13          25.5
 test   15606      11          18.5
 val    16908      11          11.7
 
-RMSE by split and hold-out status (seen rows reproduce report Table 1):
-  other seen   n=14,189  RF 0.0928  clim 0.0990  blend 0.0866
-  other unseen n= 2,263  RF 0.0860  clim 0.0971  blend 0.0807
+RMSE by split and hold-out status (scored rows; seen rows reproduce report Table 1):
+  other seen   n=15,675  RF 0.0923  clim 0.1009  blend 0.0871
+  other unseen n= 2,487  RF 0.0869  clim 0.0973  blend 0.0807
   test  seen   n=13,654  RF 0.0984  clim 0.0971  blend 0.0844
   test  unseen n= 1,952  RF 0.0847  clim 0.0865  blend 0.0734
   val   seen   n=14,792  RF 0.0860  clim 0.0933  blend 0.0795
   val   unseen n= 2,116  RF 0.0829  clim 0.0868  blend 0.0743
 
-low_confidence validation (seen points, spatial_holdout=0):
+low_confidence validation (scored seen points, spatial_holdout=0):
   low_conf=0           n=36,840  blend 0.0790 (MAE 0.0594)  RF 0.0836  clim 0.0871  acc  79.2%
-  low_conf=1           n= 5,795  blend 0.1079 (MAE 0.0858)  RF 0.1356  clim 0.1420  acc  64.5%
+  low_conf=1           n= 7,281  blend 0.1047 (MAE 0.0832)  RF 0.1273  clim 0.1374  acc  67.4%
 
-low_confidence by split (seen points):
+low_confidence by split (scored seen points):
   other low_conf=0     n=12,862  blend 0.0833 (MAE 0.0621)  RF 0.0875  clim 0.0903  acc  78.1%
-  other low_conf=1     n= 1,327  blend 0.1140 (MAE 0.0898)  RF 0.1336  clim 0.1605  acc  63.6%
+  other low_conf=1     n= 2,813  blend 0.1026 (MAE 0.0809)  RF 0.1117  clim 0.1395  acc  71.6%
   test low_conf=0      n=10,984  blend 0.0796 (MAE 0.0604)  RF 0.0862  clim 0.0873  acc  77.0%
   test low_conf=1      n= 2,670  blend 0.1016 (MAE 0.0813)  RF 0.1376  clim 0.1298  acc  66.7%
   val low_conf=0       n=12,994  blend 0.0739 (MAE 0.0560)  RF 0.0770  clim 0.0838  acc  82.0%
   val low_conf=1       n= 1,798  blend 0.1123 (MAE 0.0895)  RF 0.1342  clim 0.1447  acc  61.8%
 
-low_confidence by trigger cause (seen points):
+low_confidence by trigger cause (scored seen points):
   unflagged            n=36,840  blend 0.0790 (MAE 0.0594)  RF 0.0836  clim 0.0871  acc  79.2%
-  low_cov_only         n= 1,784  blend 0.0925 (MAE 0.0725)  RF 0.1000  clim 0.1008  acc  68.6%
-  disagree>0.15        n= 4,011  blend 0.1141 (MAE 0.0917)  RF 0.1488  clim 0.1569  acc  62.7%
+  low_cov_only         n= 3,109  blend 0.0896 (MAE 0.0710)  RF 0.0931  clim 0.0999  acc  73.9%
+  disagree>0.15        n= 4,172  blend 0.1147 (MAE 0.0923)  RF 0.1477  clim 0.1597  acc  62.6%
 
 [DONE] load stage11_predictions.csv and stage11_points.csv into Postgres next.

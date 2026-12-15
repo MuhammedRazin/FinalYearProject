@@ -35,6 +35,7 @@ def build(df):
     # --- features at time t ---
     for c in CUR_COLS:
         f[c] = df[c]
+    f["weather_imputed"] = df["weather_imputed"] if "weather_imputed" in df.columns else 0
     for c in LAG_COLS:
         for k in LAGS:
             f[f"{c}_lag{k}"] = g[c].shift(k)
@@ -159,7 +160,7 @@ def main():
     meta = {"features": FEATURES, "targets": TARGETS, "baselines": BASELINES,
             "id_cols": ["point_id", "year", "month", "target_year", "target_month"],
             "flags": ["target_valid", "target_low_conf", "lags_complete",
-                      "split_time", "spatial_holdout", "block_id"],
+                      "weather_imputed", "split_time", "spatial_holdout", "block_id"],
             "not_used_as_features_by_default": ["lon", "lat"]}
     (ROOT / "data" / "processed" / "feature_list.json").write_text(json.dumps(meta, indent=2))
 

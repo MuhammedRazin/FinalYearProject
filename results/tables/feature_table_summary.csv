@@ -1,6 +1,6 @@
 split_time,spatial_holdout,rows,points,scorable
-other,0,17964,1497,15675
-other,1,2688,224,2487
+other,0,19461,1497,15675
+other,1,2912,224,2487
 test,0,17964,1497,13654
 test,1,2688,224,1952
 train,0,88323,1497,79439
