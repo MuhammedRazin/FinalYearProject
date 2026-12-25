@@ -6,7 +6,25 @@ const app = express();
 const PORT = Number(process.env.PORT || 4000);
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
-const MISSING_MONTHS = ['2024-07', '2025-08'];
+
+/** Return all YYYY-MM strings between startYm and endYm (inclusive) that are missing from presentSet. */
+function computeMissingMonths(presentMonths) {
+  if (!presentMonths.length) return [];
+  const present = new Set(presentMonths);
+  const [sy, sm] = presentMonths[0].split('-').map(Number);
+  const [ey, em] = presentMonths[presentMonths.length - 1].split('-').map(Number);
+  const missing = [];
+  for (let y = sy, m = sm; y < ey || (y === ey && m <= em); ) {
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    if (!present.has(ym)) missing.push(ym);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return missing;
+}
 
 app.use(cors());
 app.use(express.json());
@@ -66,7 +84,8 @@ app.get('/api/summary', async (_req, res, next) => {
        FROM   district_monthly
        ORDER  BY month ASC`,
     );
-    res.json({ months: rows, missingMonths: MISSING_MONTHS });
+    const missingMonths = computeMissingMonths(rows.map((r) => r.month));
+    res.json({ months: rows, missingMonths });
   } catch (err) {
     next(err);
   }
@@ -74,9 +93,14 @@ app.get('/api/summary', async (_req, res, next) => {
 
 app.get('/api/points', async (req, res, next) => {
   try {
-    const month = String(req.query.month || '2027-01');
-    if (!MONTH_RE.test(month)) {
+    let month = req.query.month ? String(req.query.month) : null;
+    if (month && !MONTH_RE.test(month)) {
       return res.status(400).json({ error: 'Invalid month format. Expected YYYY-MM.' });
+    }
+    if (!month) {
+      const latestRes = await pool.query("SELECT to_char(max(month), 'YYYY-MM') AS m FROM predictions");
+      month = latestRes.rows[0]?.m;
+      if (!month) return res.json({ month: null, count: 0, points: [] });
     }
 
     const holdout = String(req.query.holdout || 'all');
@@ -124,7 +148,14 @@ app.get('/api/point/:id', async (req, res, next) => {
     }
 
     const ptRes = await pool.query(
-      'SELECT point_id, lon, lat FROM points WHERE point_id = $1',
+      `SELECT pt.point_id,
+              pt.lon,
+              pt.lat,
+              coalesce(bool_or(pr.spatial_holdout), false) AS spatial_holdout
+       FROM   points pt
+       LEFT   JOIN predictions pr USING (point_id)
+       WHERE  pt.point_id = $1
+       GROUP  BY pt.point_id, pt.lon, pt.lat`,
       [pointId],
     );
     if (ptRes.rows.length === 0) {
@@ -155,6 +186,7 @@ app.get('/api/nearest', async (req, res, next) => {
       `SELECT p.point_id,
               p.lon,
               p.lat,
+              coalesce(bool_or(pr.spatial_holdout), false) AS spatial_holdout,
               round((6371000 * 2 * asin(sqrt(
                 least(1.0,
                   power(sin(radians((p.lat - $1) / 2.0)), 2) +
@@ -163,6 +195,8 @@ app.get('/api/nearest', async (req, res, next) => {
                 )
               )))::numeric, 1)::float8 AS distance_m
        FROM   points p
+       LEFT   JOIN predictions pr USING (point_id)
+       GROUP  BY p.point_id, p.lon, p.lat
        ORDER  BY distance_m ASC
        LIMIT  1`,
       [lat, lon],

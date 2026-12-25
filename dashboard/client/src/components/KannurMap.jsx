@@ -66,13 +66,12 @@ export default function KannurMap({
     for (const pt of points) {
       const cls = layerMode === 'observed' ? pt.class_obs : pt.class_pred;
       const color = STRESS_COLORS[cls] || '#64748b';
-      const isSelected = pt.point_id === selectedPointId;
 
       const marker = L.circleMarker([pt.lat, pt.lon], {
         renderer,
-        radius: isSelected ? 7 : 4.2,
+        radius: 4.3,
         color: pt.low_confidence ? '#0f172a' : color,
-        weight: isSelected ? 2.5 : pt.low_confidence ? 1.5 : 0.8,
+        weight: pt.low_confidence ? 1.5 : 0.8,
         fillColor: color,
         fillOpacity: 0.85,
       });
@@ -83,13 +82,13 @@ export default function KannurMap({
       });
 
       marker.bindTooltip(
-        `Point #${pt.point_id} · ${cls}${pt.low_confidence ? ' (Low conf.)' : ''}`,
+        `Point #${pt.point_id} · ${cls || 'No obs'}${pt.low_confidence ? ' (Low conf.)' : ''}`,
         { direction: 'top' },
       );
 
       marker.addTo(layer);
     }
-  }, [points, layerMode, selectedPointId]);
+  }, [points, layerMode]);
 
   useEffect(() => {
     const hl = highlightLayerRef.current;

@@ -30,8 +30,17 @@ function formatDelta(val) {
   return `${sign}${val.toFixed(4)}`;
 }
 
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatMonthShort(ym) {
+  if (!ym) return '';
+  const m = Number(ym.split('-')[1]);
+  return MONTH_SHORT[m - 1] || ym;
+}
+
 export default function App() {
   const [summary, setSummary] = useState([]);
+  const [missingMonths, setMissingMonths] = useState([]);
   // 'current' (2026-12 satellite detection) | 'forecast' (2027-01 ML+Blend forecast) | 'history'
   const [viewMode, setViewMode] = useState('forecast');
   const [selectedMonth, setSelectedMonth] = useState('2027-01');
@@ -62,11 +71,28 @@ export default function App() {
     return summary.length ? summary[summary.length - 1].month : '2027-01';
   }, [summary]);
 
+  const totalPoints = useMemo(() => {
+    if (!summary.length) return 1721;
+    return Math.max(...summary.map((m) => m.n_points || 0), 0);
+  }, [summary]);
+
+  const summarySpan = useMemo(() => {
+    if (!summary.length) return '2024–2027';
+    return `${summary[0].month.slice(0, 4)}–${summary[summary.length - 1].month.slice(0, 4)}`;
+  }, [summary]);
+
+  const observedSpan = useMemo(() => {
+    const firstYear = summary[0]?.month.slice(0, 4) || '2024';
+    const lastYear = currentObservedMonth.slice(0, 4);
+    return `${firstYear}–${lastYear}`;
+  }, [summary, currentObservedMonth]);
+
   useEffect(() => {
     fetchJson('/api/summary')
       .then((data) => {
         const months = data.months || [];
         setSummary(months);
+        setMissingMonths(data.missingMonths || []);
         if (months.length) {
           const future = months.find((m) => m.mean_observed == null);
           if (future) {
@@ -92,9 +118,11 @@ export default function App() {
       } else if (mode === 'forecast') {
         setSelectedMonth(futureForecastMonth);
         setLayerMode('blend');
+      } else if (mode === 'history' && selectedMonth === futureForecastMonth) {
+        setSelectedMonth(currentObservedMonth);
       }
     },
-    [currentObservedMonth, futureForecastMonth],
+    [currentObservedMonth, futureForecastMonth, selectedMonth],
   );
 
   const handleChartMonthSelect = useCallback(
@@ -291,7 +319,7 @@ export default function App() {
         <div>
           <h1>Kannur Crop Moisture Stress Explorer</h1>
           <p className="subtitle">
-            1,721 WorldCover cropland points · Current detection ({currentObservedMonth}) vs. 1-month forecast ({futureForecastMonth}) ·{' '}
+            {totalPoints.toLocaleString()} WorldCover cropland points · Current detection ({currentObservedMonth}) vs. 1-month forecast ({futureForecastMonth}) ·{' '}
             <strong>50/50 Blend is exploratory</strong>
           </p>
         </div>
@@ -390,7 +418,7 @@ export default function App() {
             style={tabStyle(viewMode === 'history', '#475569')}
             onClick={() => switchMode('history')}
           >
-            3. Historical Evaluation (2024–2026)
+            3. Historical Evaluation ({observedSpan})
           </button>
         </div>
 
@@ -433,9 +461,9 @@ export default function App() {
         <label>
           Spatial Split
           <select value={holdoutFilter} onChange={(e) => setHoldoutFilter(e.target.value)}>
-            <option value="all">All points (1,721)</option>
-            <option value="seen">Seen training area (1,497)</option>
-            <option value="unseen">Unseen hold-out blocks (224)</option>
+            <option value="all">All points ({totalPoints.toLocaleString()})</option>
+            <option value="seen">Seen training area</option>
+            <option value="unseen">Unseen hold-out blocks</option>
             <option value="none">None (map only)</option>
           </select>
         </label>
@@ -570,7 +598,7 @@ export default function App() {
                         <small>Δ vs {currentObservedMonth}: {formatDelta(pointDeltaNdmi)}</small>
                       </div>
                       <div className="metric-box">
-                        <span>Jan Climatology</span>
+                        <span>{formatMonthShort(futureForecastMonth)} Climatology</span>
                         <strong>{formatNdmi(futurePredPointRow?.climatology)}</strong>
                         <small>{(selectedPoint.spatial_holdout ?? pointSeries[0]?.spatial_holdout) ? 'Unseen hold-out' : 'Seen area'}</small>
                       </div>
@@ -604,14 +632,14 @@ export default function App() {
                 </>
               )}
 
-              <h3>Point NDMI Trajectory (2024–2027)</h3>
+              <h3>Point NDMI Trajectory ({summarySpan})</h3>
               <NdmiChart
                 rows={pointSeries}
                 months={allMonths}
                 seriesKeys={POINT_SERIES_KEYS}
                 activeMonth={selectedMonth}
                 onSelectMonth={handleChartMonthSelect}
-                note="Observed ends at 2026-12; Blend & Clim extend to 2027-01"
+                note={`Observed ends at ${currentObservedMonth}; Blend & Clim extend to ${futureForecastMonth}`}
               />
             </>
           )}
@@ -642,7 +670,7 @@ export default function App() {
                 <>
                   <div>
                     <span>Clear Points</span>
-                    <strong>{monthSummary.n_observed} / 1721</strong>
+                    <strong>{monthSummary.n_observed} / {totalPoints}</strong>
                   </div>
                   <div>
                     <span>Mean Observed</span>
@@ -656,7 +684,7 @@ export default function App() {
                   </div>
                   <div>
                     <span>Cloud-Masked</span>
-                    <strong>{1721 - monthSummary.n_observed} pts</strong>
+                    <strong>{Math.max(0, totalPoints - monthSummary.n_observed)} pts</strong>
                   </div>
                 </>
               ) : isForecastMode ? (
@@ -720,7 +748,11 @@ export default function App() {
           seriesKeys={DISTRICT_SERIES_KEYS}
           activeMonth={selectedMonth}
           onSelectMonth={handleChartMonthSelect}
-          note="Gaps at 2024-07 & 2025-08 = no cloud-free data · 2027-01 = unobserved forecast"
+          note={
+            missingMonths.length
+              ? `Gaps at ${missingMonths.join(' & ')} = no cloud-free data · ${futureForecastMonth} = unobserved forecast`
+              : `${futureForecastMonth} = unobserved forecast`
+          }
         />
       </section>
     </div>
