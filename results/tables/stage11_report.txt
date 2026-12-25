@@ -18,13 +18,13 @@ High        24.4
 class agreement between forecast and observation (scored rows), %:
   exact agreement: 77.4
 
-low-confidence rows (all exported): 19.0%  (threshold 0.15 NDMI)
+low-confidence rows (all exported): 18.9%  (threshold 0.15 NDMI)
 
 split breakdown:
         rows  months  low_conf_pct
 split                             
 other  19883      13          25.5
-test   15606      11          18.5
+test   15606      11          18.4
 val    16908      11          11.7
 
 RMSE by split and hold-out status (scored rows; seen rows reproduce report Table 1):
@@ -36,20 +36,20 @@ RMSE by split and hold-out status (scored rows; seen rows reproduce report Table
   val   unseen n= 2,116  RF 0.0829  clim 0.0868  blend 0.0743
 
 low_confidence validation (scored seen points, spatial_holdout=0):
-  low_conf=0           n=36,840  blend 0.0790 (MAE 0.0594)  RF 0.0836  clim 0.0871  acc  79.2%
-  low_conf=1           n= 7,281  blend 0.1047 (MAE 0.0832)  RF 0.1273  clim 0.1374  acc  67.4%
+  low_conf=0           n=36,861  blend 0.0790 (MAE 0.0594)  RF 0.0836  clim 0.0871  acc  79.2%
+  low_conf=1           n= 7,260  blend 0.1048 (MAE 0.0832)  RF 0.1274  clim 0.1375  acc  67.4%
 
 low_confidence by split (scored seen points):
-  other low_conf=0     n=12,862  blend 0.0833 (MAE 0.0621)  RF 0.0875  clim 0.0903  acc  78.1%
-  other low_conf=1     n= 2,813  blend 0.1026 (MAE 0.0809)  RF 0.1117  clim 0.1395  acc  71.6%
-  test low_conf=0      n=10,984  blend 0.0796 (MAE 0.0604)  RF 0.0862  clim 0.0873  acc  77.0%
-  test low_conf=1      n= 2,670  blend 0.1016 (MAE 0.0813)  RF 0.1376  clim 0.1298  acc  66.7%
-  val low_conf=0       n=12,994  blend 0.0739 (MAE 0.0560)  RF 0.0770  clim 0.0838  acc  82.0%
-  val low_conf=1       n= 1,798  blend 0.1123 (MAE 0.0895)  RF 0.1342  clim 0.1447  acc  61.8%
+  other low_conf=0     n=12,864  blend 0.0833 (MAE 0.0621)  RF 0.0875  clim 0.0903  acc  78.1%
+  other low_conf=1     n= 2,811  blend 0.1026 (MAE 0.0810)  RF 0.1117  clim 0.1396  acc  71.6%
+  test low_conf=0      n=10,993  blend 0.0796 (MAE 0.0604)  RF 0.0862  clim 0.0873  acc  77.0%
+  test low_conf=1      n= 2,661  blend 0.1017 (MAE 0.0814)  RF 0.1377  clim 0.1299  acc  66.7%
+  val low_conf=0       n=13,004  blend 0.0739 (MAE 0.0560)  RF 0.0770  clim 0.0838  acc  82.0%
+  val low_conf=1       n= 1,788  blend 0.1125 (MAE 0.0896)  RF 0.1344  clim 0.1450  acc  61.9%
 
 low_confidence by trigger cause (scored seen points):
-  unflagged            n=36,840  blend 0.0790 (MAE 0.0594)  RF 0.0836  clim 0.0871  acc  79.2%
-  low_cov_only         n= 3,109  blend 0.0896 (MAE 0.0710)  RF 0.0931  clim 0.0999  acc  73.9%
+  unflagged            n=36,861  blend 0.0790 (MAE 0.0594)  RF 0.0836  clim 0.0871  acc  79.2%
+  low_cov_only         n= 3,088  blend 0.0897 (MAE 0.0711)  RF 0.0932  clim 0.0999  acc  73.9%
   disagree>0.15        n= 4,172  blend 0.1147 (MAE 0.0923)  RF 0.1477  clim 0.1597  acc  62.6%
 
 [DONE] load stage11_predictions.csv and stage11_points.csv into Postgres next.

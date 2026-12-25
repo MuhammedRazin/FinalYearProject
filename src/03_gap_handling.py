@@ -86,7 +86,7 @@ def clean_optical(df):
     df["optical_valid"] = df.NDMI.notna().astype(int)
     df["district_valid_frac"] = frac.round(3)
     df["district_gap"] = gap.astype(int)
-    df["low_conf_month"] = (frac < LOW_CONF).astype(int)
+    df["low_conf_month"] = np.where(df["year"] == 2027, 0, (frac < LOW_CONF).astype(int))
     df["n_s2"] = df.n_s2.fillna(0)
     return df
 
@@ -106,11 +106,14 @@ def fill_soil(df, n_pts, n_t):
 
 
 def fill_radar(df):
-    before = df.VV.isna()
-    df[["VV", "VH"]] = df.groupby("point_id")[["VV", "VH"]].ffill(limit=2)
-    df["s1_filled"] = (before & df.VV.notna()).astype(int)
+    obs_mask = df["year"] < 2027
+    before = df.loc[obs_mask, "VV"].isna()
+    filled = df.loc[obs_mask].groupby("point_id")[["VV", "VH"]].ffill(limit=2)
+    df.loc[obs_mask, ["VV", "VH"]] = filled
+    df["s1_filled"] = 0
+    df.loc[obs_mask, "s1_filled"] = (before & df.loc[obs_mask, "VV"].notna()).astype(int)
     print(f"Radar: {int(df.s1_filled.sum())} rows forward-filled (limit 2 months); "
-          f"still missing = {int(df.VV.isna().sum())}")
+          f"still missing (excl. 2027 placeholder) = {int(df.loc[obs_mask, 'VV'].isna().sum())}")
     return df
 
 

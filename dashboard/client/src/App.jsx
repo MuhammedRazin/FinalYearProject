@@ -201,8 +201,20 @@ export default function App() {
     [pointSeries, futureForecastMonth],
   );
 
+  const latestObservedRow = useMemo(() => {
+    for (let i = pointSeries.length - 1; i >= 0; i -= 1) {
+      if (pointSeries[i].observed != null) return pointSeries[i];
+    }
+    return null;
+  }, [pointSeries]);
+
   const activePointRow =
-    selectedMonthRow || (pointSeries.length ? pointSeries[pointSeries.length - 1] : null);
+    selectedMonthRow ||
+    (viewMode === 'current'
+      ? latestObservedRow
+      : pointSeries.length
+        ? pointSeries[pointSeries.length - 1]
+        : null);
 
   const pointDeltaNdmi = useMemo(() => {
     if (
@@ -256,7 +268,7 @@ export default function App() {
   const isForecastMode = viewMode === 'forecast';
 
   const activeBadgeClass = isCurrentMode
-    ? activePointRow?.class_obs || activePointRow?.class_pred
+    ? activePointRow?.class_obs
     : activePointRow?.class_pred;
 
   const activeBadgePrefix = isCurrentMode ? 'Detected' : isForecastMode ? 'Predicted' : 'Forecast';
@@ -560,7 +572,7 @@ export default function App() {
                       <div className="metric-box">
                         <span>Jan Climatology</span>
                         <strong>{formatNdmi(futurePredPointRow?.climatology)}</strong>
-                        <small>{selectedPoint.spatial_holdout ? 'Unseen hold-out' : 'Seen area'}</small>
+                        <small>{(selectedPoint.spatial_holdout ?? pointSeries[0]?.spatial_holdout) ? 'Unseen hold-out' : 'Seen area'}</small>
                       </div>
                     </div>
                   ) : (

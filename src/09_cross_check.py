@@ -110,6 +110,8 @@ def main():
     products = {c: reference_products(M) for c, M in mats.items()}
 
     pro = pd.read_csv(P / "monthly_filled.csv", usecols=["point_id", "year", "month", "NDMI", "optical_valid"])
+    max_ref_year = max(y for y, _ in ref_cols)
+    pro = pro[pro.year <= max_ref_year]
     Nm = pro.pivot(index="point_id", columns=["year", "month"], values="NDMI").loc[pids].sort_index(axis=1)
     Vm = pro.pivot(index="point_id", columns=["year", "month"], values="optical_valid").loc[pids].sort_index(axis=1)
     N = Nm.values

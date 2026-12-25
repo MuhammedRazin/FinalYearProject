@@ -1,8 +1,8 @@
 const W = 680;
 const H = 220;
 const PAD = { top: 14, right: 16, bottom: 28, left: 42 };
-const Y_MIN = -0.35;
-const Y_MAX = 0.55;
+const Y_MIN = -0.58;
+const Y_MAX = 0.76;
 
 function buildMonthRange(startYm, endYm) {
   const [sy, sm] = startYm.split('-').map(Number);
@@ -104,7 +104,7 @@ export default function NdmiChart({
         />
 
         {/* Threshold guide lines */}
-        {[-0.2, 0, 0.2, 0.4].map((tick) => (
+        {[-0.4, -0.2, 0, 0.2, 0.4, 0.6].map((tick) => (
           <g key={tick}>
             <line
               x1={PAD.left}
@@ -164,18 +164,24 @@ export default function NdmiChart({
                   {m}
                 </text>
               )}
-              {hasData && onSelectMonth && (
-                <circle
-                  cx={x}
-                  cy={yPos(byMonth.get(m)[seriesKeys[0].key] ?? 0)}
-                  r="5"
-                  fill="transparent"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onSelectMonth(m)}
-                >
-                  <title>{m}</title>
-                </circle>
-              )}
+              {hasData && onSelectMonth && (() => {
+                const row = byMonth.get(m);
+                const firstVal = seriesKeys
+                  .map((s) => row?.[s.key])
+                  .find((v) => v != null && !Number.isNaN(v)) ?? 0;
+                return (
+                  <circle
+                    cx={x}
+                    cy={yPos(firstVal)}
+                    r="5"
+                    fill="transparent"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => onSelectMonth(m)}
+                  >
+                    <title>{m}</title>
+                  </circle>
+                );
+              })()}
             </g>
           );
         })}

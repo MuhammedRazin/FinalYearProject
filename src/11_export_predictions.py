@@ -122,8 +122,9 @@ def main():
         pd.Series(class_id(obs_arr), dtype="int64").map(CLASS_NAMES),
     )
     w_imp = d["weather_imputed"].fillna(0).to_numpy().astype(int) if "weather_imputed" in d.columns else 0
+    tgt_lc = np.where(is_future.loc[d.index].to_numpy(), 0, d.target_low_conf.fillna(0).to_numpy().astype(int))
     out["low_confidence"] = (
-        d.target_low_conf.fillna(0).to_numpy().astype(int)
+        tgt_lc
         | w_imp
         | ((out.rf_forecast - out.climatology).abs() > DISAGREE_THRESHOLD).astype(int)
     )

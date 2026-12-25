@@ -22,7 +22,7 @@ files = sorted(glob.glob(str(ROOT / "data" / "raw" / "kannur_monthly_*.csv")))
 raw = pd.concat([pd.read_csv(f) for f in files], ignore_index=True).replace(-9999, np.nan)
 raw = raw.sort_values(["point_id", "year", "month"]).reset_index(drop=True)
 pro = pd.read_csv(ROOT / "data" / "processed" / "monthly_filled.csv")
-pro = pro.sort_values(["point_id", "year", "month"]).reset_index(drop=True)
+pro = pro[pro.year <= raw.year.max()].sort_values(["point_id", "year", "month"]).reset_index(drop=True)
 
 assert len(raw) == len(pro), "raw and processed have different row counts"
 assert (raw.point_id.values == pro.point_id.values).all()
